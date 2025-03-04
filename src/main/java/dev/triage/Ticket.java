@@ -25,7 +25,7 @@ public record Ticket(long id, int version, String title, String body, Status sta
     }
 
     public record Event(int version, Instant at, Action action, String actor,
-                        Category category, Priority priority, String detail) {}
+                        Category category, Priority priority, String detail, String evidence) {}
 
     void expectOpen(int expected) {
         if (version != expected || status == Status.REVIEWED) throw new Conflict();
