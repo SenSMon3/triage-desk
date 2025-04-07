@@ -122,4 +122,15 @@ public class TicketStore {
                 detail, evidence).update();
         return get(before.id());
     }
+
+    @Transactional
+    public Ticket suggest(Ticket before, String actor, Suggestion proposal) {
+        return append(before, Status.SUGGESTED, Action.SUGGESTED, actor,
+            proposal.category(), proposal.priority(), proposal.reason(), proposal.evidence());
+    }
+
+    @Transactional
+    public Ticket fail(Ticket before, String actor, Suggester.Problem problem) {
+        return append(before, Status.FAILED, Action.FAILED, actor, null, null, problem.message, null);
+    }
 }
