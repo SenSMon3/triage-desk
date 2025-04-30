@@ -51,7 +51,7 @@ public class TicketStore {
                    e.recorded_at, e.action, e.actor, e.category, e.priority, e.detail, e.evidence
             FROM tickets t JOIN ticket_events e ON t.id = e.ticket_id AND e.version <= t.version
             WHERE t.id = ? ORDER BY e.version
-            """).param(id).query(r -> readTicket(id, r));
+            """).param(id).query(r -> { return readTicket(id, r); });
     }
 
     private Ticket readTicket(long id, ResultSet rows) throws SQLException {
