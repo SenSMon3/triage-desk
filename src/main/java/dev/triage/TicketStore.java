@@ -97,4 +97,29 @@ public class TicketStore {
         var value = row.getString("priority");
         return value == null ? null : Priority.valueOf(value);
     }
+
+    @Transactional
+    public Ticket review(long id, int version, Review review) {
+        var ticket = get(id);
+        ticket.expectOpen(version);
+        return append(ticket, Status.REVIEWED, review.actionFor(ticket.suggestion()), review.reviewer(),
+            review.category(), review.priority(), review.note(), null);
+    }
+
+    private Ticket append(Ticket before, Status status, Action action, String actor,
+                          Category category, Priority priority, String detail, String evidence) {
+        int updated = sql.sql("""
+            UPDATE tickets SET version = version + 1, status = ?
+            WHERE id = ? AND version = ? AND status <> 'REVIEWED'
+            """).params(status.name(), before.id(), before.version()).update();
+        if (updated != 1) throw new Conflict();
+
+        sql.sql("""
+            INSERT INTO ticket_events(ticket_id, version, action, actor, category, priority, detail, evidence)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """).params(before.id(), before.version() + 1, action.name(), actor,
+                category == null ? null : category.name(), priority == null ? null : priority.name(),
+                detail, evidence).update();
+        return get(before.id());
+    }
 }
