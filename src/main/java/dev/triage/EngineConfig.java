@@ -19,7 +19,8 @@ class EngineConfig {
                         @Value("${triage.model.base-url:}") String base,
                         @Value("${triage.model.name:local-chat}") String model,
                         @Value("${triage.model.api-key:}") String key,
-                        @Value("${triage.model.timeout:20s}") Duration timeout) {
-        return base.isBlank() ? new RuleSuggester() : new ModelSuggester(client, base, model, key, timeout);
+                        @Value("${triage.model.timeout:20s}") Duration timeout,
+                        @Value("${triage.model.structured:false}") boolean structured) {
+        return base.isBlank() ? new RuleSuggester() : new ModelSuggester(client, base, model, key, timeout, structured);
     }
 }
