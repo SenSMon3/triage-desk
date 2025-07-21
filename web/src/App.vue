@@ -82,7 +82,7 @@ function reset() {
       <MessagePane :ticket="current" :engine="engine" :busy="busy" :stale="stale"
         @back="showQueue = true" @suggest="suggest"/>
       <div class="side">
-        <DecisionPane :key="current.id + '-' + current.version" :ticket="current" :busy="busy"
+        <DecisionPane :key="current.id" :ticket="current" :busy="busy"
           :reviewer="reviewer" :stale="stale" :has-next="open.length > 0" @review="save" @next="nextOpen"/>
         <HistoryPane :key="current.id" :events="current.events"/>
       </div>

@@ -21,6 +21,19 @@ test('the offline demo filters, retries and closes a ticket without network acce
   expect(requests).toEqual([])
 })
 
+test('a suggestion fills only untouched fields of a manual draft', async ({ page }) => {
+  await page.goto(demo)
+  await page.getByRole('button', { name: /CSV export/ }).click()
+  await page.getByRole('combobox').selectOption('OTHER')
+  await page.getByLabel(/Note/).fill('Waiting for details')
+  await page.getByRole('button', { name: 'Suggest route' }).click()
+  await expect(page.getByRole('combobox')).toHaveValue('OTHER')
+  await expect(page.getByRole('radio', { name: 'Normal' })).toBeChecked()
+  await expect(page.getByLabel(/Note/)).toHaveValue('Waiting for details')
+  await page.getByRole('button', { name: 'Save changes' }).click()
+  await expect(page.getByText('Route changed')).toBeVisible()
+})
+
 for (const width of [320, 390, 1024, 1440]) {
   test('the page fits and supports intake at ' + width + ' px', async ({ page }) => {
     await page.setViewportSize({ width, height: 780 })
