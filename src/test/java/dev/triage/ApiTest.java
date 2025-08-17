@@ -52,6 +52,14 @@ class ApiTest {
             .andExpect(status().isBadRequest());
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"{\"title\":false,\"body\":\"help\"}", "{\"title\":\"Title\",\"body\":42}",
+        "{\"title\":\"Title\",\"body\":0.1}", "{\"title\":\"Title\",\"body\":null}"})
+    void requiresActualStringsInIntake(String input) throws Exception {
+        mvc.perform(post("/api/tickets").contentType(APPLICATION_JSON).content(input))
+            .andExpect(status().isBadRequest());
+    }
+
     @Test
     void validationAndMissingTicketsHaveDistinctResponses() throws Exception {
         mvc.perform(post("/api/tickets").contentType(APPLICATION_JSON)
