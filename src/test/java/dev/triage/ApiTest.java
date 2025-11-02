@@ -1,0 +1,62 @@
+package dev.triage;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+
+import static org.springframework.http.MediaType.APPLICATION_JSON;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+class ApiTest {
+    @Autowired MockMvc mvc;
+    @Autowired ObjectMapper json;
+
+    @Test
+    void intakeThroughReviewReturnsHistoryAndRejectsStaleDecisions() throws Exception {
+        mvc.perform(get("/api/health")).andExpect(status().isOk()).andExpect(jsonPath("$.engine").value("rules"));
+        var created = mvc.perform(post("/api/tickets").contentType(APPLICATION_JSON).content("""
+            {"title":"  Payment  ","body":"We were charged twice."}
+            """)).andExpect(status().isCreated()).andExpect(jsonPath("$.title").value("Payment"))
+            .andExpect(jsonPath("$.version").value(0)).andReturn().getResponse().getContentAsByteArray();
+        String path = "/api/tickets/" + json.readTree(created).path("id").asLong();
+        mvc.perform(post(path + "/suggest").contentType(APPLICATION_JSON).content("{\"version\":0}"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.suggestion.evidence").value("charged"));
+        var decision = """
+            {"version":1,"category":"BILLING","priority":"HIGH","reviewer":"Alex"}
+            """;
+        mvc.perform(post(path + "/review").contentType(APPLICATION_JSON).content(decision))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.events[2].action").value("ACCEPTED"));
+        mvc.perform(post(path + "/review").contentType(APPLICATION_JSON).content(decision))
+            .andExpect(status().isConflict()).andExpect(jsonPath("$.detail").exists());
+        mvc.perform(get(path)).andExpect(jsonPath("$.version").value(2))
+            .andExpect(jsonPath("$.review.reviewer").value("Alex"));
+        mvc.perform(get("/api/tickets")).andExpect(status().isOk())
+            .andExpect(jsonPath("$[0].body").doesNotExist());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"{}", "{\"version\":-1}", "{\"version\":0.3}", "{\"version\":\"0\"}",
+        "{\"version\":0,\"version\":0}", "{\"version\":0,\"extra\":1}", "{\"version\":0} {}"})
+    void rejectsMalformedVersionsBeforeLookup(String input) throws Exception {
+        mvc.perform(post("/api/tickets/99999/suggest").contentType(APPLICATION_JSON).content(input))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void validationAndMissingTicketsHaveDistinctResponses() throws Exception {
+        mvc.perform(post("/api/tickets").contentType(APPLICATION_JSON)
+            .content("{\"title\":\"  \",\"body\":\"message\"}")).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/tickets/99999")).andExpect(status().isNotFound());
+        mvc.perform(get("/api/tickets/oops")).andExpect(status().isBadRequest());
+    }
+}
