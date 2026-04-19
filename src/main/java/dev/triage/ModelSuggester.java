@@ -6,6 +6,8 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpTimeoutException;
+import java.nio.ByteBuffer;
+import java.nio.charset.CharacterCodingException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.LinkedHashMap;
@@ -70,7 +72,10 @@ final class ModelSuggester implements Suggester {
         try {
             var response = pending.get(timeout.toMillis(), TimeUnit.MILLISECONDS);
             if (response.statusCode() != 200) throw new Failure(Problem.UNAVAILABLE);
-            return ModelOutput.parse(new String(response.body(), StandardCharsets.UTF_8), body);
+            var decoded = StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(response.body()));
+            return ModelOutput.parse(decoded.toString(), body);
+        } catch (CharacterCodingException malformed) {
+            throw new Failure(Problem.INVALID);
         } catch (TimeoutException timedOut) {
             pending.cancel(true);
             throw new Failure(Problem.TIMEOUT);

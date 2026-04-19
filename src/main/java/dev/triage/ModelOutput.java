@@ -19,7 +19,12 @@ final class ModelOutput {
 
     static Suggestion parse(String response, String body) {
         try {
-            var content = STRICT.readTree(response).at("/choices/0/message/content");
+            var envelope = STRICT.readTree(response);
+            var choices = envelope.path("choices");
+            if (envelope.has("error") || !choices.isArray() || choices.isEmpty()) {
+                throw new Failure(Problem.INVALID);
+            }
+            var content = choices.path(0).path("message").path("content");
             if (!content.isTextual()) throw new Failure(Problem.INVALID);
             JsonNode value = STRICT.readTree(content.textValue());
             if (!value.isObject() || value.size() != 4) throw new Failure(Problem.INVALID);

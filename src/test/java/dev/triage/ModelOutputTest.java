@@ -32,7 +32,8 @@ class ModelOutputTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"{}", "null", "[]", "plain text", "{\"choices\":[{\"message\":{\"content\":5}}]}"})
+    @ValueSource(strings = {"{}", "null", "[]", "plain text", "", "{\"choices\":[]}",
+        "{\"choices\":[{\"message\":{\"content\":5}}]}"})
     void rejectsMissingContent(String response) {
         assertThatThrownBy(() -> ModelOutput.parse(response, "500 error")).isInstanceOf(Failure.class);
     }

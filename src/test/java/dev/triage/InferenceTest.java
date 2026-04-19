@@ -1,6 +1,8 @@
 package dev.triage;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
@@ -14,19 +16,21 @@ import static org.assertj.core.api.Assertions.*;
 class InferenceTest {
     @Autowired TicketStore store;
 
-    @Test
-    void failureInvalidatesAStaleSuggestionAndRetryPreservesTheAuditTrail() {
+    @ParameterizedTest
+    @EnumSource(Suggester.Problem.class)
+    void failureInvalidatesAStaleSuggestionAndRetryPreservesTheAuditTrail(Suggester.Problem problem) {
         var ticket = store.create("Login", "SSO is blocked");
         var rules = new Inference(store, new RuleSuggester());
         var failure = new Inference(store, new Suggester() {
             public String engine() { return "model"; }
-            public Suggestion suggest(String title, String body) { throw new Failure(Problem.EVIDENCE); }
+            public Suggestion suggest(String title, String body) { throw new Failure(problem); }
         });
         var first = rules.suggest(ticket.id(), 0);
         var rejected = failure.suggest(ticket.id(), first.version());
         assertThat(rejected.status()).isEqualTo(Status.FAILED);
         assertThat(rejected.suggestion()).isNull();
-        assertThat(rejected.failure()).contains("quote");
+        assertThat(rejected.failure()).isEqualTo(problem.message);
+        assertThat(rejected.events().getLast().detail()).isEqualTo(problem.message);
         var retry = rules.suggest(ticket.id(), rejected.version());
         assertThat(retry.failure()).isNull();
         assertThat(retry.suggestion()).isEqualTo(first.suggestion());
