@@ -1,0 +1,41 @@
+import { test, expect } from '@playwright/test'
+
+const demo = new URL('../../docs/index.html?lang=zh', import.meta.url).href
+
+test('a language switch preserves the route, draft, evidence and review history', async ({ page }) => {
+  await page.context().setOffline(true)
+  await page.goto(demo)
+  const route = page.locator('.sorter')
+  await expect(route).toHaveAttribute('data-stage', 'checking')
+  await expect(page.locator('mark')).toHaveText('两笔相同的 249 美元扣款')
+  await page.getByRole('combobox').selectOption('OTHER')
+  await page.locator('.decision textarea').fill('Needs a second look')
+  await expect(route).toContainText('尚未保存')
+  await page.getByRole('button', { name: 'EN', exact: true }).click()
+  await expect(page.locator('mark')).toHaveText('two identical charges of $249')
+  await expect(page.getByRole('combobox')).toHaveValue('OTHER')
+  await expect(page.locator('.decision textarea')).toHaveValue('Needs a second look')
+  await page.getByRole('button', { name: 'Save changes' }).click()
+  await expect(route).toHaveAttribute('data-stage', 'delivered')
+  await page.getByRole('button', { name: '中文' }).click()
+  await expect(page.locator('.decision')).toContainText('Needs a second look')
+  await expect(page.locator('.history')).toContainText('已调整分流')
+  await expect(page.locator('.history')).toContainText('生成分流建议')
+})
+
+test('the demo accepts Chinese messages without translating user input', async ({ page }) => {
+  await page.goto(demo)
+  await page.getByRole('searchbox').fill('账务')
+  await expect(page.locator('.entry')).toHaveCount(2)
+  await page.locator('button.create').click()
+  await page.locator('dialog input').fill('重复扣款')
+  await page.locator('dialog textarea').fill('同一份订单扣款两次，请核对。')
+  await page.getByRole('button', { name: '创建工单' }).click()
+  await expect(page.locator('.sorter')).toHaveAttribute('data-stage', 'arrived')
+  await page.getByRole('button', { name: '生成分流建议' }).click()
+  await expect(page.locator('mark')).toHaveText('扣款')
+  await expect(page.locator('.sorter')).toContainText('建议 · 账务 · 高')
+  await page.locator('#language').click()
+  await expect(page.locator('.body')).toHaveText('同一份订单扣款两次，请核对。')
+  await expect(page.locator('.sorter')).toContainText('Suggested · Billing · High')
+})

@@ -2,7 +2,7 @@
 import { onMounted, onUnmounted, ref } from 'vue'
 import { CheckCheck, CircleAlert, Inbox, RotateCw, Search, Sparkles } from 'lucide-vue-next'
 import type { Summary } from './types.ts'
-import { age, label, statusLabels } from './presentation.ts'
+import { label, since, status, subject, t } from './language.ts'
 
 defineProps<{
   entries: Summary[]
@@ -21,41 +21,41 @@ onUnmounted(() => window.clearInterval(timer))
 </script>
 
 <template>
-  <aside class="panel queue" aria-label="Ticket queue">
+  <aside class="panel queue" :aria-label="t('Ticket queue', '工单队列')">
     <div class="queue-tools">
       <div class="row">
-        <h2>Inbox</h2>
-        <button class="icon" aria-label="Refresh queue" title="Refresh queue" :disabled="busy" @click="$emit('refresh')">
+        <h2>{{ t('Inbox', '收件箱') }}</h2>
+        <button class="icon" :aria-label="t('Refresh queue', '刷新队列')" :title="t('Refresh queue', '刷新队列')" :disabled="busy" @click="$emit('refresh')">
           <RotateCw :size="16"/>
         </button>
       </div>
       <div class="switch">
-        <button :aria-pressed="!reviewed" @click="reviewed = false">Open <b>{{ open }}</b></button>
-        <button :aria-pressed="reviewed" @click="reviewed = true">Reviewed <b>{{ total - open }}</b></button>
+        <button :aria-pressed="!reviewed" @click="reviewed = false">{{ t('Open', '待处理') }} <b>{{ open }}</b></button>
+        <button :aria-pressed="reviewed" @click="reviewed = true">{{ t('Reviewed', '已复核') }} <b>{{ total - open }}</b></button>
       </div>
       <label class="search">
         <Search :size="16"/>
-        <input v-model="search" type="search" placeholder="Search tickets" aria-label="Search tickets"/>
+        <input v-model="search" type="search" :placeholder="t('Search tickets', '搜索工单')" :aria-label="t('Search tickets', '搜索工单')"/>
       </label>
     </div>
     <div class="entries">
       <button v-for="ticket in entries" :key="ticket.id" class="entry" :disabled="busy"
               :aria-current="ticket.id === active" @click="$emit('select', ticket.id)">
         <span class="row meta"><span class="mono">#{{ ticket.id }}</span>
-          <time :datetime="ticket.createdAt">{{ age(ticket.createdAt, now) }}</time>
+          <time :datetime="ticket.createdAt">{{ since(ticket.createdAt, now) }}</time>
         </span>
-        <strong>{{ ticket.title }}</strong>
+        <strong>{{ subject(ticket) }}</strong>
         <span class="entry-state" :class="ticket.status">
           <component :is="({ SUGGESTED: Sparkles, NEW: Inbox, FAILED: CircleAlert, REVIEWED: CheckCheck })[ticket.status]"
                      :size="13"/>
-          {{ statusLabels[ticket.status] }}
+          {{ status(ticket.status) }}
           <span v-if="ticket.priority" class="priority" :class="ticket.priority">
             {{ label(ticket.priority) }}
           </span>
         </span>
       </button>
       <p v-if="!entries.length && !busy" class="empty-list">
-        {{ search ? 'No matching tickets.' : reviewed ? 'No reviews yet.' : 'The inbox is clear.' }}
+        {{ search ? t('No matching tickets.', '没有找到匹配的工单。') : reviewed ? t('No reviews yet.', '还没有复核过的工单。') : t('The inbox is clear.', '没有待处理工单。') }}
       </p>
     </div>
   </aside>

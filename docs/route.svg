@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc" viewBox="-6 -15 442 125"
+     fill="none" stroke="#16423e" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+  <title id="title">Triage Desk</title>
+  <desc id="desc">A ticket waits for a reviewer to check the quote before it moves to the assigned inbox.</desc>
+  <style>
+    text {font:700 16px "Segoe UI",system-ui,sans-serif;text-anchor:middle;fill:#16423e;stroke:none}
+    .mail {animation:route 7s ease-in-out infinite}
+    .lens,.trail {opacity:0}
+    .lens {animation:review 7s ease-in-out infinite}
+    .flag {transform-origin:8px -7px;animation:signal 7s ease-in-out infinite}
+    .seal,.rays {animation:check 7s ease-in-out infinite}
+    .road {animation:flow 4s linear infinite}
+    @keyframes route {
+      0%,9%,100% {transform:translate(52px,42px)}
+      19% {transform:translate(111px,23px) rotate(-10deg)}
+      30%,57% {transform:translate(202px,43px)}
+      68% {transform:translate(284px,25px) rotate(9deg)}
+      78%,96% {transform:translate(358px,45px);opacity:1}
+      98% {transform:translate(358px,45px);opacity:0}
+      99% {transform:translate(52px,42px);opacity:0}
+    }
+    @keyframes review {
+      0%,26%,60%,100% {opacity:0;transform:translate(-9px,-8px)}
+      33%,55% {opacity:1;transform:translate(0,0)}
+      46% {opacity:1;transform:translate(-22px,-8px)}
+    }
+    @keyframes flow {to {stroke-dashoffset:-36}}
+    @keyframes signal {0%,70%,100% {transform:rotate(-54deg)} 80%,95% {transform:rotate(0)}}
+    @keyframes check {0%,76%,100% {opacity:0} 81%,96% {opacity:1}}
+    @media (prefers-reduced-motion: reduce) { * { animation:none !important } }
+  </style>
+  <rect x="-6" y="-15" width="442" height="125" rx="16" fill="#eef9f4" stroke="none"/>
+  <path d="M17 79h395M38 85h65m223 0h54" stroke="#a1c7ba" stroke-width="1.5"/>
+  <circle cx="210" cy="46" r="42" fill="#d2eee2" stroke="none"/>
+  <path class="road" d="M77 49h103m64 0h100" stroke="#7aada0" stroke-dasharray="3 6"/>
+  <path d="M135 42l7 7-7 7m141-14 7 7-7 7" stroke="#639e90"/>
+  <g transform="translate(52 56)">
+    <path d="M-24-11h48l11 19v14h-70V8Z" fill="#75bbaa"/>
+    <path d="M-29 2h58l5 7h-68z" fill="#1f6c60"/>
+    <path d="M-35 8h23l5 5H7l5-5h23v14h-70Z" fill="#fffcf2"/>
+  </g>
+  <g>
+    <rect x="177" y="21" width="65" height="56" rx="9" fill="#64ae9b"/>
+    <rect x="184" y="27" width="51" height="38" rx="5" fill="#fbfdf5"/>
+    <path d="M195 36h19m-19 9h28m-28 9h24M204 71h12"/>
+    <circle cx="230" cy="71" r="2.5" fill="#ffc552" stroke="none"/>
+  </g>
+  <g transform="translate(370 50)">
+    <path d="M-32 17V-7q0-11 11-11h39q13 0 13 13v22Z" fill="#91ccb3"/>
+    <path d="M-32 16V-7a11 11 0 0 1 22 0v23Z" fill="#fff7e2"/>
+    <path d="M-33 16h65v6h-65Z" fill="#1e7f69"/>
+    <path d="M-6 23v5h15v-5m-35-20h10"/>
+    <path class="flag" d="M8-7v-28h16l-4 6 4 6H9" fill="#ffb84d"/>
+    <circle cx="8" cy="-7" r="3.5" fill="#ffb84d"/>
+  </g>
+  <g class="rays" stroke="#278e74">
+    <path d="M337 23l-8-9m17 4-1-9m-17 23-10-3"/>
+    <circle cx="315" cy="17" r="2" fill="#e9bc5a"/>
+  </g>
+  <g class="mail" transform="translate(358 45)">
+    <rect x="-22" y="-14" width="44" height="28" rx="4" fill="#ffc868"/>
+    <path d="M-20-12 0 3 20-12M-20 12l13-12m14 0 13 12"/>
+    <circle cx="0" cy="2" r="3" fill="#fffdee"/>
+    <path class="trail" stroke="#448b7f" stroke-width="1.6" d="M-28-6h-12m12 6h-19m19 6h-8"/>
+  </g>
+  <g class="lens">
+    <circle cx="227" cy="44" r="15" stroke-width="3.3" fill="#fff7e0" fill-opacity=".47"/>
+    <path d="M238 55l13 14" stroke-width="7"/><path d="M238 55l13 14" stroke="#64ae9b" stroke-width="3"/>
+  </g>
+  <g class="seal" transform="translate(397 32)">
+    <circle r="14" fill="#087461"/>
+    <path d="M-7 0l5 5 9-10" stroke-width="3" stroke="white"/>
+  </g>
+</svg>

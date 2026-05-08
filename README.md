@@ -1,10 +1,16 @@
 # Triage Desk
 
-A support inbox for checking AI routing suggestions against the customer's own words. Reviewers can confirm a suggestion, change the category or priority, or route a ticket by hand. The original recommendation stays in the ticket history.
+[简体中文](README.zh-CN.md)
 
-[Open the demo](https://sensmon3.github.io/triage-desk/) or open [docs/index.html](docs/index.html) directly from a checkout. No account, API key or server is needed. The demo uses fictional tickets, preset examples and local keyword rules. Reloading clears changes.
+Review a routing suggestion against the customer’s own words. Change the priority or team and the ticket history keeps both decisions.
 
-Try the duplicate charge in ticket #1048. Change its priority and save, then expand **Route changed** in Activity. Search the open inbox for **retry** to see how the desk handles a rejected suggestion.
+<p align="center">
+  <a href="https://sensmon3.github.io/triage-desk/"><img src="docs/route.svg" width="548" alt="A ticket waits for review before it reaches the billing inbox."></a>
+</p>
+
+[Try the inbox](https://sensmon3.github.io/triage-desk/) · [Offline demo](docs/index.html)
+
+Try ticket **#1048**. Change its priority, save, then expand **Route changed** in Activity. Search for **retry** to find a rejected suggestion. The demo uses sample tickets and local rules in English and Chinese. Reload to reset it.
 
 ## Run locally
 

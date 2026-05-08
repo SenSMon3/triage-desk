@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { History } from 'lucide-vue-next'
-import { actionLabels, clock, label } from './presentation.ts'
+import { action, label, t, timestamp } from './language.ts'
 import type { Audit } from './types.ts'
 
 defineProps<{ events: Audit[] }>()
@@ -8,21 +8,23 @@ defineProps<{ events: Audit[] }>()
 
 <template>
   <section class="panel history">
-    <h2><History :size="18"/> Activity <span>{{ events.length }}</span></h2>
+    <h2><History :size="18"/> {{ t('Activity', '操作记录') }} <span>{{ events.length }}</span></h2>
     <ol>
       <li v-for="event in events.slice().reverse()" :key="event.version">
         <details>
-          <summary>{{ actionLabels[event.action] }}</summary>
+          <summary>{{ action(event.action) }}</summary>
           <div class="log">
             <strong v-if="event.category && event.priority">
               {{ label(event.category) }} · {{ label(event.priority) }}
             </strong>
             <p v-if="event.detail">{{ event.detail }}</p>
             <q v-if="event.evidence">{{ event.evidence }}</q>
-            <small>Revision {{ event.version }}</small>
+            <small>{{ t('Revision', '版本') }} {{ event.version }}</small>
           </div>
         </details>
-        <div class="byline">{{ event.actor }} · {{ clock(event.at) }}</div>
+        <div class="byline">{{ event.action === 'CREATED' && event.actor === 'Intake' ? t('Intake', '收件箱')
+          : ['SUGGESTED', 'FAILED'].includes(event.action) && event.actor === 'Demo'
+            ? t('Demo', '演示') : event.actor }} · {{ timestamp(event.at) }}</div>
       </li>
     </ol>
   </section>

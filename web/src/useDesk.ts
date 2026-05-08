@@ -1,5 +1,6 @@
 import { computed, ref } from 'vue'
 import { summarize } from './demo.ts'
+import { searchTerms } from './language.ts'
 import { matching } from './presentation.ts'
 import { Conflict } from './types.ts'
 import type { Desk, Engine, Intake, Review, Summary, Ticket } from './types.ts'
@@ -14,7 +15,7 @@ export function useDesk(api: Desk) {
   const reviewed = ref(false)
   const search = ref('')
   const showQueue = ref(false)
-  const visible = computed(() => matching(queue.value, reviewed.value, search.value))
+  const visible = computed(() => matching(queue.value, reviewed.value, search.value, searchTerms))
   const open = computed(() => queue.value.filter(t => t.status !== 'REVIEWED'))
 
   async function run(action: string, task: () => Promise<void>): Promise<boolean> {
