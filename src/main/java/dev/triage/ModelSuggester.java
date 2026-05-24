@@ -8,6 +8,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutionException;
@@ -32,14 +33,16 @@ final class ModelSuggester implements Suggester {
     private final String model;
     private final String key;
     private final Duration timeout;
+    private final boolean structured;
 
-    ModelSuggester(HttpClient client, String base, String model, String key, Duration timeout) {
+    ModelSuggester(HttpClient client, String base, String model, String key, Duration timeout, boolean structured) {
         this.client = client;
         this.endpoint = endpoint(base);
         if (model.isBlank() || timeout.toMillis() <= 0) throw new IllegalArgumentException("Invalid model settings");
         this.model = model;
         this.key = key;
         this.timeout = timeout;
+        this.structured = structured;
     }
 
     static URI endpoint(String base) {
@@ -56,7 +59,9 @@ final class ModelSuggester implements Suggester {
 
     @Override
     public Ticket.Suggestion suggest(String title, String body) {
+        // Avoid cleartext h2c upgrades that some local ASGI servers interpret as a second request.
         var request = HttpRequest.newBuilder(endpoint)
+            .version(HttpClient.Version.HTTP_1_1)
             .timeout(timeout)
             .header("Content-Type", "application/json")
             .POST(HttpRequest.BodyPublishers.ofString(payload(title, body)));
@@ -85,13 +90,33 @@ final class ModelSuggester implements Suggester {
     private String payload(String title, String body) {
         try {
             String ticket = json.writeValueAsString(Map.of("title", title, "body", body));
-            return json.writeValueAsString(Map.of(
-                "model", model, "stream", false,
-                "messages", List.of(
-                    Map.of("role", "system", "content", INSTRUCTIONS),
-                    Map.of("role", "user", "content", ticket))));
+            var fields = new LinkedHashMap<String, Object>();
+            fields.put("model", model);
+            fields.put("stream", false);
+            fields.put("messages", List.of(
+                Map.of("role", "system", "content", INSTRUCTIONS),
+                Map.of("role", "user", "content", ticket)));
+            if (structured) {
+                fields.put("temperature", 0);
+                fields.put("response_format", responseFormat());
+            }
+            return json.writeValueAsString(fields);
         } catch (JsonProcessingException invalid) {
             throw new Failure(Problem.INVALID);
         }
+    }
+
+    private static Map<String, Object> responseFormat() {
+        var properties = Map.of(
+            "category", Map.of("type", "string", "enum", Ticket.Category.values()),
+            "priority", Map.of("type", "string", "enum", Ticket.Priority.values()),
+            "reason", Map.of("type", "string", "minLength", 1, "maxLength", 320),
+            "evidence", Map.of("type", "string", "minLength", 1, "maxLength", 240,
+                "description", "Copy an exact substring from body"));
+        var schema = Map.of("type", "object", "properties", properties,
+            "required", List.of("category", "priority", "reason", "evidence"),
+            "additionalProperties", false);
+        return Map.of("type", "json_schema",
+            "json_schema", Map.of("name", "ticket_route", "strict", true, "schema", schema));
     }
 }
