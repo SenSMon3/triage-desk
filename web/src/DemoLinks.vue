@@ -91,6 +91,10 @@ onBeforeUnmount(() => {
         <svg class="demo-glyph" style="background:#ece6ff;color:#5c419e" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/></svg>
         <span>Batch Lane<small>{{ t('Batched inference', '合并推理请求') }}</small></span>
       </a>
+      <a class="demo-item" :href="'https://sensmon3.github.io/signal-yard/' + t('', '?lang=zh')">
+        <svg class="demo-glyph" style="background:#ffe9cf;color:#954219" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18m0-9c8 0 13-3 13-8M5 16h13M15 13l3 3-3 3M15 5l3-2 2 3"/></svg>
+        <span>Signal Yard<small>{{ t('Agent harness', '智能体调度') }}</small></span>
+      </a>
     </div>
   </div>
 </template>
