@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { ArrowRight, Check, CheckCheck, ChevronDown, ClipboardCheck, PenLine } from '@lucide/vue'
 import { categories, priorities } from './types.ts'
 import type { Category, Priority, Review, Ticket } from './types.ts'
@@ -15,6 +15,13 @@ const name = ref(props.reviewer)
 const note = ref('')
 const changed = computed(() => props.ticket.suggestion &&
   (props.ticket.suggestion.category !== category.value || props.ticket.suggestion.priority !== priority.value))
+
+// Suggestion requests can finish after a reviewer has started a manual decision.
+watch(() => props.ticket.suggestion, (next, previous) => {
+  if (!next) return
+  if (!category.value || category.value === previous?.category) category.value = next.category
+  if (!priority.value || priority.value === previous?.priority) priority.value = next.priority
+})
 
 function save() {
   if (!category.value || !priority.value || !name.value.trim()) return
