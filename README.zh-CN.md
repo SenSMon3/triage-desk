@@ -1,16 +1,14 @@
 # Triage Desk
 
-[English](README.md)
+工单分流台，用 Spring Boot 和 Vue 3 写成。模型给出分类、优先级和一段客户原话。复核人可以改判，历史里会保留两次决定。
 
-客户说同一笔订单扣了两次款，应该交给谁？Triage Desk 把分流建议和客户原话放在一起。你可以采纳建议，也可以改分类和优先级。原建议和最终决定都会留在工单里。
+[打开示例工单](https://sensmon3.github.io/triage-desk/?lang=zh) · [HTTP 接口](docs/API.md) · [English](README.md)
 
-<p align="center">
-  <a href="https://sensmon3.github.io/triage-desk/?lang=zh"><img src="docs/route.svg" width="548" alt="工单停在复核环节，确认后才送到账务组。"></a>
-</p>
+[![第 1048 号工单。中间是两笔 249 美元的扣款，右侧是复核表单。](docs/inbox.zh-CN.png)](https://sensmon3.github.io/triage-desk/?lang=zh)
 
-[打开中文工单台](https://sensmon3.github.io/triage-desk/?lang=zh) · [离线演示](docs/index.html)
+打开 **#1048**，客户只收到一张发票，卡上却有两笔 249 美元的扣款。把优先级从 **高** 改成 **普通**，点 **保存修改**，再展开操作记录里的 **已调整分流**。想看引用核对失败时的界面，打开 **#1044**。
 
-试试第 1048 号工单。改一下优先级，保存后展开操作记录里的“已调整分流”。在待处理列表搜索“待重试”，还能看到引用校验失败的例子。演示用的是示例工单和本地中英文关键词规则，刷新后重置。
+网页版使用[示例工单](web/src/samples.ts)和本地规则。刷新页面即可重置。要接自己的模型，请运行下面的 Java 服务。
 
 ## 在本机运行
 

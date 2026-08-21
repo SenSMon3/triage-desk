@@ -1,16 +1,14 @@
 # Triage Desk
 
-[简体中文](README.zh-CN.md)
+A support inbox built with Spring Boot and Vue 3. Review a suggested route alongside the customer's message. If you change the team or priority, the ticket keeps both decisions.
 
-Review a routing suggestion against the customer’s own words. Change the priority or team and the ticket history keeps both decisions.
+[Open the sample inbox](https://sensmon3.github.io/triage-desk/) · [HTTP API](docs/API.md) · [简体中文](README.zh-CN.md)
 
-<p align="center">
-  <a href="https://sensmon3.github.io/triage-desk/"><img src="docs/route.svg" width="548" alt="A ticket waits for review before it reaches the billing inbox."></a>
-</p>
+[![Ticket 1048 highlights a duplicate charge next to the review form.](docs/inbox.png)](https://sensmon3.github.io/triage-desk/)
 
-[Try the inbox](https://sensmon3.github.io/triage-desk/) · [Offline demo](docs/index.html)
+Open **#1048**. The customer got one invoice and two $249 charges. Change **High** to **Normal**, click **Save changes**, then expand **Route changed** in Activity. For a suggestion rejected because the quote didn't match, open **#1044**.
 
-Try ticket **#1048**. Change its priority, save, then expand **Route changed** in Activity. Search for **retry** to find a rejected suggestion. The demo uses sample tickets and local rules in English and Chinese. Reload to reset it.
+The browser demo uses [sample tickets](web/src/samples.ts) and local rules. Reload to reset it. Run the Java service below to use your own model.
 
 ## Run locally
 
