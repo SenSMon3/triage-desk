@@ -69,3 +69,7 @@ npm run e2e
 ```
 
 The browser suite starts its own Java process on port 18313 with an in-memory database. It covers offline use, narrow screens, Chinese input, overrides and conflicting browser tabs.
+
+## License
+
+[PolyForm Noncommercial 1.0.0](LICENSE.md) applies to the original code. Commercial use outside its terms requires separate permission. See [NOTICE](NOTICE) for scope and attribution.

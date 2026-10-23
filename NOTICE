@@ -1,0 +1,11 @@
+Required Notice: Copyright (c) 2026 SenSMon3 (https://github.com/SenSMon3/triage-desk)
+
+The PolyForm Noncommercial License 1.0.0 covers SenSMon3's original
+software in this repository. See LICENSE.md for the permitted purposes.
+Commercial use outside those terms requires separate permission.
+
+Third-party code, libraries and assets retain their own licenses.
+This license does not cover separate artwork, personal media or trademarks.
+
+The bundled web app includes notices for Vue, Lucide and Manrope.
+See the third-party-notices block in docs/index.html.

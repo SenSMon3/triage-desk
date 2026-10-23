@@ -12,6 +12,12 @@
   <groupId>dev.triage</groupId>
   <artifactId>triage-desk</artifactId>
   <version>0.1.0</version>
+  <licenses>
+    <license>
+      <name>PolyForm Noncommercial License 1.0.0</name>
+      <url>https://polyformproject.org/licenses/noncommercial/1.0.0</url>
+    </license>
+  </licenses>
   <properties>
     <java.version>21</java.version>
   </properties>
@@ -49,6 +55,14 @@
         <directory>docs</directory>
         <targetPath>desk</targetPath>
         <includes><include>index.html</include></includes>
+      </resource>
+      <resource>
+        <directory>${project.basedir}</directory>
+        <targetPath>META-INF</targetPath>
+        <includes>
+          <include>LICENSE.md</include>
+          <include>NOTICE</include>
+        </includes>
       </resource>
     </resources>
     <plugins>
