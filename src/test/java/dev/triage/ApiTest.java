@@ -60,6 +60,34 @@ class ApiTest {
             .andExpect(status().isBadRequest());
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"{\"title\":\"\\ud800\",\"body\":\"help\"}", "{\"title\":\"Title\",\"body\":\"x\\udfff\"}"})
+    void rejectsUnpairedSurrogatesAtIntake(String input) throws Exception {
+        mvc.perform(post("/api/tickets").contentType(APPLICATION_JSON).content(input))
+            .andExpect(status().isBadRequest());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"\"reviewer\":\"A\\ud800\"", "\"reviewer\":\"Ada\",\"note\":\"\\udfff\""})
+    void rejectsMalformedReviewTextBeforeLookup(String fields) throws Exception {
+        mvc.perform(post("/api/tickets/99999/review").contentType(APPLICATION_JSON).content(
+            "{\"version\":0,\"category\":\"BUG\",\"priority\":\"LOW\"," + fields + "}"))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void keepsValidSurrogatePairsInTicketAndReviewText() throws Exception {
+        var created = mvc.perform(post("/api/tickets").contentType(APPLICATION_JSON).content("""
+            {"title":"工单\\ud83d\\udd0d","body":"核实🔍"}
+            """)).andExpect(status().isCreated()).andExpect(jsonPath("$.title").value("工单🔍"))
+            .andExpect(jsonPath("$.body").value("核实🔍")).andReturn().getResponse().getContentAsByteArray();
+        String path = "/api/tickets/" + json.readTree(created).path("id").asLong();
+        mvc.perform(post(path + "/review").contentType(APPLICATION_JSON).content("""
+            {"version":0,"category":"OTHER","priority":"LOW","reviewer":"李🔍","note":"已核实🔍"}
+            """)).andExpect(status().isOk()).andExpect(jsonPath("$.review.reviewer").value("李🔍"))
+            .andExpect(jsonPath("$.events[1].detail").value("已核实🔍"));
+    }
+
     @Test
     void validationAndMissingTicketsHaveDistinctResponses() throws Exception {
         mvc.perform(post("/api/tickets").contentType(APPLICATION_JSON)

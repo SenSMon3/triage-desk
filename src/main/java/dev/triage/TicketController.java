@@ -4,6 +4,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.util.List;
 import java.util.Map;
@@ -15,6 +16,10 @@ import static dev.triage.Ticket.*;
 @RestController
 @RequestMapping("/api")
 class TicketController {
+    // JSON escapes can introduce unpaired surrogates even in a valid UTF-8 request.
+    private static final String UNICODE = "[^\\p{Cs}]*";
+    private static final String INVALID_TEXT = "must be valid Unicode";
+
     private final TicketStore store;
     private final Inference inference;
 
@@ -23,14 +28,14 @@ class TicketController {
         this.inference = inference;
     }
 
-    record Intake(@NotBlank @Size(max = 150) String title,
-                  @NotBlank @Size(max = 8000) String body) {}
+    record Intake(@NotBlank @Size(max = 150) @Pattern(regexp = UNICODE, message = INVALID_TEXT) String title,
+                  @NotBlank @Size(max = 8000) @Pattern(regexp = UNICODE, message = INVALID_TEXT) String body) {}
     record Version(@NotNull @Min(0) Integer version) {}
     record Decision(@NotNull @Min(0) Integer version,
                     @NotNull Category category,
                     @NotNull Priority priority,
-                    @NotBlank @Size(max = 80) String reviewer,
-                    @Size(max = 600) String note) {}
+                    @NotBlank @Size(max = 80) @Pattern(regexp = UNICODE, message = INVALID_TEXT) String reviewer,
+                    @Size(max = 600) @Pattern(regexp = UNICODE, message = INVALID_TEXT) String note) {}
 
     @GetMapping("/health")
     Map<String, String> health() {

@@ -2,6 +2,8 @@
 
 The default origin is `http://127.0.0.1:8313`. Send JSON with `Content-Type: application/json`. A ticket begins at version 0. Use the version returned by the last read or write.
 
+Text limits count UTF-16 code units. A supplementary character such as 🔍 counts as two. Unpaired surrogate escapes in the title, body, reviewer or note return HTTP 400 before any write.
+
 | Method | Path | Result |
 | --- | --- | --- |
 | GET | `/api/health` | Service status and configured engine, `rules` or `model`. Does not call the provider. |
@@ -47,7 +49,9 @@ An accepted model reply must contain a JSON object in the string `choices[0].mes
 - Reason must be nonblank and at most 320 characters.
 - Evidence must be a nonblank, case-sensitive substring of the message body, at most 240 characters.
 
-The response envelope must be valid UTF-8 under a 64 KiB limit. A top-level `error` field invalidates the entire response, even if it also includes a suggestion. `choices` must be a nonempty array. Duplicate keys, trailing JSON and Markdown fences fail validation. Text limits use UTF-16 code units.
+The response envelope must be valid UTF-8 under a 64 KiB limit. A top-level `error` field invalidates the entire response, even if it also includes a suggestion. `choices` must be a nonempty array. Duplicate keys, trailing JSON and Markdown fences fail validation.
+
+The first choice may omit `finish_reason` for compatibility with local gateways. When present it must be `"stop"`. A non-null `message.refusal` also invalidates the suggestion. Even if the content contains a matching quote, a truncated, filtered or refused response records a retryable failure without storing the provider's explanation.
 
 Failed suggestions update the ticket to `FAILED`, clear the active suggestion and keep the earlier events. Read the new version before retrying or reviewing.
 

@@ -15,6 +15,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import static dev.triage.Suggester.*;
@@ -105,6 +106,38 @@ class ModelHttpTest {
     void dropsProviderDetailsOnFailure() {
         var model = provider(429, "sensitive upstream trace", false);
         assertThatThrownBy(() -> model.suggest("Title", "Body")).hasMessage(Problem.UNAVAILABLE.message);
+    }
+
+    private String completion(String finish, String refusal) throws Exception {
+        var choice = json.createObjectNode();
+        choice.put("finish_reason", finish);
+        var message = choice.putObject("message");
+        message.put("refusal", refusal);
+        message.put("content", json.writeValueAsString(Map.of(
+            "category", "ACCESS", "priority", "HIGH", "reason", "Login failed", "evidence", "locked out")));
+        return json.writeValueAsString(Map.of("choices", List.of(choice)));
+    }
+
+    @Test
+    void acceptsACompletedResponseWithANullRefusal() throws Exception {
+        var model = provider(200, completion("stop", null), false);
+        assertThat(model.suggest("Login", "I am locked out.").evidence()).isEqualTo("locked out");
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = {"length", "content_filter", "tool_calls"})
+    void rejectsIncompleteCompletionsEvenWhenTheContentParses(String finish) throws Exception {
+        var model = provider(200, completion(finish, null), false);
+        assertThatThrownBy(() -> model.suggest("Login", "I am locked out."))
+            .isInstanceOf(Failure.class).hasMessage(Problem.INVALID.message);
+    }
+
+    @Test
+    void rejectsRefusalsWithoutDisclosingProviderText() throws Exception {
+        var model = provider(200, completion("stop", "private refusal"), false);
+        assertThatThrownBy(() -> model.suggest("Login", "I am locked out."))
+            .isInstanceOf(Failure.class).hasMessage(Problem.INVALID.message);
     }
 
     @ParameterizedTest

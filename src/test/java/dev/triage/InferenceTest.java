@@ -44,6 +44,26 @@ class InferenceTest {
     }
 
     @Test
+    void lateModelFailureCannotClearANewerSuggestion() {
+        var ticket = store.create("Account", "SSO is blocked");
+        var faster = new Inference(store, new RuleSuggester());
+        var delayed = new Inference(store, new Suggester() {
+            public String engine() { return "model"; }
+            public Suggestion suggest(String title, String body) {
+                faster.suggest(ticket.id(), ticket.version());
+                throw new Failure(Problem.INVALID);
+            }
+        });
+        assertThatThrownBy(() -> delayed.suggest(ticket.id(), ticket.version())).isInstanceOf(Conflict.class);
+        var after = store.get(ticket.id());
+        assertThat(after.version()).isOne();
+        assertThat(after.status()).isEqualTo(Status.SUGGESTED);
+        assertThat(after.suggestion().evidence()).isEqualTo("SSO");
+        assertThat(after.failure()).isNull();
+        assertThat(after.events()).extracting(Event::action).containsExactly(Action.CREATED, Action.SUGGESTED);
+    }
+
+    @Test
     void lateInferenceCannotReplaceAManualDecision() {
         var ticket = store.create("Account", "SSO is blocked");
         var review = new Review(Category.ACCESS, Priority.HIGH, "Jo", "Confirmed");
