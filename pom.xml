@@ -41,6 +41,16 @@
   </dependencies>
   <build>
     <finalName>triage-desk</finalName>
+    <resources>
+      <resource>
+        <directory>src/main/resources</directory>
+      </resource>
+      <resource>
+        <directory>docs</directory>
+        <targetPath>desk</targetPath>
+        <includes><include>index.html</include></includes>
+      </resource>
+    </resources>
     <plugins>
       <plugin>
         <groupId>org.springframework.boot</groupId>
