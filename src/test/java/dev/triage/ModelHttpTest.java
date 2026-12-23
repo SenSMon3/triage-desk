@@ -6,6 +6,7 @@ import com.sun.net.httpserver.HttpServer;
 import java.net.InetSocketAddress;
 import java.net.http.HttpClient;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -13,6 +14,8 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static dev.triage.Suggester.*;
 import static java.nio.charset.StandardCharsets.UTF_8;
@@ -42,6 +45,10 @@ class ModelHttpTest {
     }
 
     private ModelSuggester provider(int status, String content, boolean stall) {
+        return provider(status, content.getBytes(UTF_8), stall);
+    }
+
+    private ModelSuggester provider(int status, byte[] content, boolean stall) {
         server.createContext("/v1/chat/completions", exchange -> {
             try (exchange) {
                 upgrade.set(exchange.getRequestHeaders().getFirst("Upgrade"));
@@ -52,7 +59,7 @@ class ModelHttpTest {
                     try { release.await(4, TimeUnit.SECONDS); }
                     catch (InterruptedException interrupted) { Thread.currentThread().interrupt(); }
                 }
-                exchange.getResponseBody().write(content.getBytes(UTF_8));
+                exchange.getResponseBody().write(content);
             }
         });
         var base = "http://127.0.0.1:" + server.getAddress().getPort() + "/v1/";
@@ -98,6 +105,28 @@ class ModelHttpTest {
     void dropsProviderDetailsOnFailure() {
         var model = provider(429, "sensitive upstream trace", false);
         assertThatThrownBy(() -> model.suggest("Title", "Body")).hasMessage(Problem.UNAVAILABLE.message);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"error", "object", "utf8"})
+    void rejectsCorruptEnvelopesEvenWhenTheQuoteMatches(String defect) throws Exception {
+        var suggestion = Map.of("category", "ACCESS", "priority", "HIGH",
+            "reason", "Sign-in failedX", "evidence", "locked out");
+        var choice = Map.of("message", Map.of("content", json.writeValueAsString(suggestion)));
+        var payload = switch (defect) {
+            case "error" -> Map.of("error", Map.of("message", "private trace"), "choices", List.of(choice));
+            case "object" -> Map.of("choices", Map.of("0", choice));
+            default -> Map.of("choices", List.of(choice));
+        };
+        byte[] wire = json.writeValueAsBytes(payload);
+        if (defect.equals("utf8")) {
+            // A replacement decoder would leave valid JSON and a matching quote.
+            int marker = new String(wire, UTF_8).indexOf('X');
+            wire[marker] = (byte) 0xff;
+        }
+        var model = provider(200, wire, false);
+        assertThatThrownBy(() -> model.suggest("Login", "I am locked out."))
+            .isInstanceOf(Failure.class).hasMessage(Problem.INVALID.message);
     }
 
     @Test

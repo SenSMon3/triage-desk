@@ -47,7 +47,9 @@ An accepted model reply must contain a JSON object in the string `choices[0].mes
 - Reason must be nonblank and at most 320 characters.
 - Evidence must be a nonblank, case-sensitive substring of the message body, at most 240 characters.
 
-The response envelope is limited to 64 KiB. Duplicate keys, trailing JSON and Markdown fences fail validation. Text limits use UTF-16 code units. Failed suggestions update the ticket to `FAILED`, clear the active suggestion and keep the earlier events. Read the new version before retrying or reviewing.
+The response envelope must be valid UTF-8 under a 64 KiB limit. A top-level `error` field invalidates the entire response, even if it also includes a suggestion. `choices` must be a nonempty array. Duplicate keys, trailing JSON and Markdown fences fail validation. Text limits use UTF-16 code units.
+
+Failed suggestions update the ticket to `FAILED`, clear the active suggestion and keep the earlier events. Read the new version before retrying or reviewing.
 
 Submit a decision with a nonblank reviewer (up to 80 characters) and optional note (up to 600). Review can start directly from `NEW`, `SUGGESTED` or `FAILED`.
 
