@@ -27,9 +27,10 @@ export function quote(ticket: Pick<Ticket, 'body' | 'suggestion'>) {
     : { before: body.slice(0, offset), evidence, after: body.slice(offset + evidence.length) }
 }
 
-export function matching(queue: Summary[], reviewed: boolean, search: string) {
+export function matching(queue: Summary[], reviewed: boolean, search: string,
+  extra: (item: Summary) => (string | undefined)[] = () => []) {
   const term = search.trim().toLowerCase()
   return queue.filter(t => (t.status === 'REVIEWED') === reviewed &&
-    [t.title, '#' + t.id, t.priority, t.category, statusLabels[t.status]]
+    [t.title, '#' + t.id, t.priority, t.category, statusLabels[t.status], ...extra(t)]
       .some(value => value?.toLowerCase().includes(term)))
 }

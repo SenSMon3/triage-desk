@@ -51,17 +51,17 @@ export function decide(ticket: Ticket, review: Review, at: string) {
 
 function localRule(body: string): Suggestion {
   const rules = [
-    ['BILLING', /invoice|refund|charged|payment|billing|debit|renewal/i],
-    ['ACCESS', /sign[ -]?in|log[ -]?in|password|locked out|two.factor|access|SSO/i],
-    ['BUG', /crash|error|broken|failed|outage|timeout|blank screen|500/i],
+    ['BILLING', /invoice|refund|charged|payment|billing|debit|renewal|发票|扣款|扣费|退款|账单|支付|缴费|续订/i],
+    ['ACCESS', /sign[ -]?in|log[ -]?in|password|locked out|two.factor|access|SSO|登录|密码|权限|锁定|验证码/i],
+    ['BUG', /crash|error|broken|failed|outage|timeout|blank screen|500|故障|闪退|错误|崩溃|超时|报错|白屏/i],
   ] as const
   const rule = rules.find(([, pattern]) => pattern.test(body))
   const category = rule?.[0] ?? 'OTHER'
   const match = rule && body.match(rule[1])
   return {
     category,
-    priority: /outage|data loss|everyone|all users/i.test(body) ? 'URGENT'
-      : /blocked|urgent|twice|locked out/i.test(body) ? 'HIGH' : 'NORMAL',
+    priority: /outage|data loss|everyone|all users|全员|所有人|全部用户|数据丢失/i.test(body) ? 'URGENT'
+      : /blocked|urgent|twice|locked out|重复|两次|紧急|无法登录/i.test(body) ? 'HIGH' : 'NORMAL',
     evidence: match?.[0] ?? Array.from(body).slice(0, 100).join(''),
     reason: match ? `A local demo rule matched “${match[0]}” in this message.`
       : 'No category keyword matched. Check the message before routing.',

@@ -2,7 +2,8 @@
 import { computed } from 'vue'
 import { AlertTriangle, ArrowLeft, ArrowRight, Check, Clock3, Quote, RefreshCw, Sparkles } from '@lucide/vue'
 import type { Engine, Ticket } from './types.ts'
-import { clock, label, quote, statusLabels } from './presentation.ts'
+import { label, priorityLabel, status, t, timestamp } from './language.ts'
+import { quote } from './presentation.ts'
 
 const props = defineProps<{ ticket: Ticket, engine: Engine, busy: string, stale: boolean }>()
 defineEmits<{ suggest: [], back: [] }>()
@@ -12,45 +13,51 @@ const origin = computed(() => props.ticket.events.findLast(e => e.action === 'SU
 
 <template>
   <section class="reading">
-    <button class="back" @click="$emit('back')"><ArrowLeft :size="16"/> All tickets</button>
+    <button class="back" @click="$emit('back')"><ArrowLeft :size="16"/> {{ t('All tickets', '全部工单') }}</button>
     <article class="panel message">
       <div class="eyebrow">
-        <span class="mono">TICKET #{{ ticket.id }}</span>
+        <span class="mono">{{ t('TICKET', '工单') }} #{{ ticket.id }}</span>
         <span class="badge" :class="ticket.status">
-          <Check v-if="ticket.review" :size="13"/>{{ statusLabels[ticket.status] }}
+          <Check v-if="ticket.review" :size="13"/>{{ status(ticket.status) }}
         </span>
       </div>
       <h1>{{ ticket.title }}</h1>
-      <time :datetime="ticket.createdAt"><Clock3 :size="14"/> Received {{ clock(ticket.createdAt) }}</time>
+      <time :datetime="ticket.createdAt"><Clock3 :size="14"/> {{ t('Received', '收到于') }} {{ timestamp(ticket.createdAt) }}</time>
       <div class="body">{{ parts.before }}<mark v-if="parts.evidence">{{ parts.evidence }}</mark>{{ parts.after }}</div>
     </article>
 
     <section v-if="ticket.suggestion" class="proposal">
       <div class="row">
-        <h2><Sparkles :size="19"/>{{ ticket.review ? 'Original suggestion' : 'Suggested route' }}</h2>
-        <span class="source">{{ origin === 'rules' ? 'Local rule' : origin === 'model' ? 'AI model' : 'Sample' }}</span>
+        <h2><Sparkles :size="19"/>{{ ticket.review ? t('Original suggestion', '原始建议') : t('Suggested route', '分流建议') }}</h2>
+        <span class="source">{{ origin === 'rules' ? t('Local rule', '本地规则') : origin === 'model' ? t('AI model', 'AI 模型') : t('Sample', '示例') }}</span>
       </div>
       <div class="route">
         <strong>{{ label(ticket.suggestion.category) }}</strong><ArrowRight :size="16"/>
-        <span class="priority" :class="ticket.suggestion.priority">{{ label(ticket.suggestion.priority) }} priority</span>
+        <span class="priority" :class="ticket.suggestion.priority">{{ priorityLabel(ticket.suggestion.priority) }}</span>
       </div>
       <p>{{ ticket.suggestion.reason }}</p>
-      <blockquote><Quote :size="16"/><span>{{ ticket.suggestion.evidence }}</span></blockquote>
+      <blockquote v-if="engine !== 'demo'"><Quote :size="16"/><span>{{ ticket.suggestion.evidence }}</span></blockquote>
     </section>
     <section v-else-if="!ticket.review" class="proposal" :class="{ failed: ticket.failure }">
       <h2><AlertTriangle v-if="ticket.failure" :size="19"/><Sparkles v-else :size="19"/>
-        {{ ticket.failure ? 'Suggestion unavailable' : 'Get a suggestion' }}</h2>
-      <p>{{ ticket.failure ?? (engine === 'model' ? 'Send the title and message to the configured model for a proposed route.'
-        : 'Run a local keyword check or select a route yourself.') }}</p>
+        {{ ticket.failure ? t('Suggestion unavailable', '无法生成建议') : t('Get a suggestion', '生成建议') }}</h2>
+      <p>{{ ticket.failure ?? (engine === 'model' ? t('Send the title and message to the configured model for a proposed route.', '把标题和正文发给已配置的模型，获取分流建议。')
+        : t('Run a local keyword check or select a route yourself.', '用本地规则匹配关键词，或直接手动分流。')) }}</p>
       <button class="secondary" :disabled="!!busy || stale" @click="$emit('suggest')">
         <RefreshCw v-if="ticket.failure" :size="16"/><Sparkles v-else :size="16"/>
-        {{ busy === 'suggest' ? 'Checking…' : ticket.failure ? 'Retry suggestion' : 'Suggest route' }}
+        {{ busy === 'suggest' ? t('Checking…', '检查中…') : ticket.failure ? t('Retry suggestion', '重新生成建议') : t('Suggest route', '生成分流建议') }}
       </button>
     </section>
   </section>
 </template>
 
 <style scoped>
+.sample .message {padding:20px 23px}
+.sample .body {margin-top:14px;padding-top:14px;font-size:14px;line-height:1.6}
+.sample .proposal {padding:18px 22px}
+.sample .proposal .route {margin-top:11px}
+.sample .proposal p {margin-top:8px}
+.sample h1 {font-size:clamp(22px,1.75vw,27px);margin:10px 0 8px}
 .reading { display: grid; gap: 18px; min-width: 0; }
 .message { padding: clamp(20px, 2.1vw, 34px); }
 .eyebrow, .badge, time, .route, blockquote, .back { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }

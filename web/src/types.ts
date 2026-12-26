@@ -5,6 +5,11 @@ export type Priority = typeof priorities[number]
 export type Status = 'NEW' | 'SUGGESTED' | 'FAILED' | 'REVIEWED'
 export type Action = 'CREATED' | 'SUGGESTED' | 'FAILED' | 'MANUAL' | 'ACCEPTED' | 'OVERRIDDEN'
 export type Engine = 'rules' | 'model' | 'demo'
+export interface Draft {
+  id: number
+  category: Category | ''
+  priority: Priority | ''
+}
 export interface Intake {
   title: string
   body: string

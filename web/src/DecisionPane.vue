@@ -2,15 +2,18 @@
 import { computed, ref, watch } from 'vue'
 import { ArrowRight, Check, CheckCheck, ChevronDown, ClipboardCheck, PenLine } from '@lucide/vue'
 import { categories, priorities } from './types.ts'
-import type { Category, Priority, Review, Ticket } from './types.ts'
-import { label } from './presentation.ts'
+import type { Category, Draft, Priority, Review, Ticket } from './types.ts'
+import { label, priorityLabel, t } from './language.ts'
 
 const props = defineProps<{
   ticket: Ticket, busy: string, stale: boolean, hasNext: boolean, reviewer: string
 }>()
-const emit = defineEmits<{ review: [decision: Review], next: [] }>()
+const emit = defineEmits<{ review: [decision: Review], next: [], preview: [draft: Draft] }>()
 const category = ref<Category | ''>(props.ticket.suggestion?.category ?? '')
 const priority = ref<Priority | ''>(props.ticket.suggestion?.priority ?? '')
+watch([category, priority], () => emit('preview', {
+  id: props.ticket.id, category: category.value, priority: priority.value,
+}), { immediate: true })
 const name = ref(props.reviewer)
 const note = ref('')
 const changed = computed(() => props.ticket.suggestion &&
@@ -31,29 +34,29 @@ function save() {
 
 <template>
   <section v-if="ticket.review" class="panel decision completed">
-    <h2><CheckCheck :size="20"/> Review complete</h2>
+    <h2><CheckCheck :size="20"/> {{ t('Review complete', '已完成复核') }}</h2>
     <div class="final">
       <strong>{{ label(ticket.review.category) }}</strong>
-      <span class="priority" :class="ticket.review.priority">{{ label(ticket.review.priority) }} priority</span>
+      <span class="priority" :class="ticket.review.priority">{{ priorityLabel(ticket.review.priority) }}</span>
     </div>
     <p v-if="ticket.review.note" class="note">{{ ticket.review.note }}</p>
-    <p>Reviewed by <b>{{ ticket.review.reviewer }}</b></p>
-    <button v-if="hasNext" class="primary" :disabled="!!busy" @click="$emit('next')">Next open ticket <ArrowRight :size="16"/></button>
-    <p v-else>All tickets reviewed.</p>
+    <p>{{ t('Reviewed by', '复核人') }} <b>{{ ticket.review.reviewer }}</b></p>
+    <button v-if="hasNext" class="primary" :disabled="!!busy" @click="$emit('next')">{{ t('Next open ticket', '下一张待处理工单') }} <ArrowRight :size="16"/></button>
+    <p v-else>{{ t('All tickets reviewed.', '所有工单已复核。') }}</p>
   </section>
   <form v-else class="panel decision" @submit.prevent="save">
-    <h2><ClipboardCheck :size="19"/> Your decision</h2>
-    <label>Category
+    <h2><ClipboardCheck :size="19"/> {{ t('Your decision', '人工复核') }}</h2>
+    <label>{{ t('Category', '分类') }}
       <span class="select-box">
         <select v-model="category" required>
-          <option value="" disabled>Choose category</option>
+          <option value="" disabled>{{ t('Choose category', '请选择分类') }}</option>
           <option v-for="item in categories" :key="item" :value="item">{{ label(item) }}</option>
         </select>
         <ChevronDown :size="16"/>
       </span>
     </label>
     <fieldset>
-      <legend>Priority</legend>
+      <legend>{{ t('Priority', '优先级') }}</legend>
       <div class="choices">
         <label v-for="level in priorities" :key="level" class="choice" :class="{ selected: priority === level }">
           <input v-model="priority" type="radio" name="priority" :value="level" required />
@@ -62,21 +65,24 @@ function save() {
         </label>
       </div>
     </fieldset>
-    <label>Reviewer
-      <input v-model="name" type="text" maxlength="80" required placeholder="Your name" autocomplete="off"/>
+    <label>{{ t('Reviewer', '复核人') }}
+      <input v-model="name" type="text" maxlength="80" required :placeholder="t('Your name', '姓名')" autocomplete="off"/>
     </label>
-    <label>Note <span class="optional">Optional</span>
-      <textarea v-model="note" rows="2" maxlength="600" placeholder="Add context for the team…"></textarea>
+    <label>{{ t('Note', '备注') }} <span class="optional">{{ t('Optional', '选填') }}</span>
+      <textarea v-model="note" rows="2" maxlength="600" :placeholder="t('Add context for the team…', '补充说明，方便同事跟进…')"></textarea>
     </label>
     <button type="submit" class="primary" :disabled="!!busy || stale || !name.trim() || !category || !priority">
       <PenLine v-if="changed" :size="16"/><Check v-else :size="17"/>
-      {{ busy === 'review' ? 'Saving…' : changed ? 'Save changes' : 'Confirm route' }}
+      {{ busy === 'review' ? t('Saving…', '保存中…') : changed ? t('Save changes', '保存修改') : t('Confirm route', '确认分流') }}
     </button>
-    <small>{{ changed ? 'The original suggestion stays in history.' : 'Confirming closes this review.' }}</small>
+    <small>{{ changed ? t('The original suggestion stays in history.', '操作记录会保留原始建议。') : t('Confirming closes this review.', '确认后将结束本次复核。') }}</small>
   </form>
 </template>
 
 <style scoped>
+.sample .decision {padding:19px;gap:12px}
+.sample .choice {padding-block:7px}
+.sample textarea {min-height:48px;padding-block:7px}
 .decision { padding: 23px; display: grid; gap: 17px; }
 h2 svg { color: var(--teal); }
 label, legend { font-size: 13px; font-weight: 750; }
