@@ -7,6 +7,7 @@ import { samples } from './samples.ts'
 import { http } from './http.ts'
 import { useDesk } from './useDesk.ts'
 import type { Draft, Intake, Review } from './types.ts'
+import DemoLinks from './DemoLinks.vue'
 import QueuePane from './QueuePane.vue'
 import RouteStrip from './RouteStrip.vue'
 import MessagePane from './MessagePane.vue'
@@ -69,6 +70,7 @@ function reset() {
         </svg>
         Triage Desk
       </div>
+      <DemoLinks v-if="demo" />
       <div class="tools">
         <span v-if="demo" class="mode" :title="t('Fictional tickets, local rules, resets on reload', '示例工单使用本地规则，刷新后重置。')">{{ t('Demo', '演示') }}<span>{{ t(' · Sample data', ' · 示例工单') }}</span></span>
         <span v-else-if="engine" class="mode">{{ engine === 'model' ? t('AI model', 'AI 模型') : t('Local rules', '本地规则') }}</span>
