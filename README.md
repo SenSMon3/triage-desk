@@ -1,29 +1,55 @@
 # Triage Desk
 
-A support inbox built with Spring Boot and Vue 3. Review a suggested route alongside the customer's message. If you change the team or priority, the ticket keeps both decisions.
+One annual plan, two $249 entries on the card. Should support issue a refund?
 
-[Open the sample inbox](https://sensmon3.github.io/triage-desk/) · [HTTP API](docs/API.md) · [简体中文](README.zh-CN.md)
+[Try the chat](https://sensmon3.github.io/triage-desk/) · [Watch a run](https://sensmon3.github.io/triage-desk/?play=1) · [Open the inbox](https://sensmon3.github.io/triage-desk/inbox.html) · [简体中文](README.zh-CN.md)
 
-[![Ticket 1048 highlights a duplicate charge next to the review form.](docs/inbox.png)](https://sensmon3.github.io/triage-desk/)
+[![Pip checks two payments while a support agent reviews the suggested reply.](docs/chat.png)](https://sensmon3.github.io/triage-desk/?play=1)
 
-Open **#1048**. The customer got one invoice and two $249 charges. Change **High** to **Normal**, click **Save changes**, then expand **Route changed** in Activity. For a suggestion rejected because the quote didn't match, open **#1044**.
+Open [the chat five business days later](https://sensmon3.github.io/triage-desk/?followup=late). Mia still hasn't seen the credit. Click **Review handoff** to compare what she reported with the payment record, then **Review in inbox** to open ticket #1049. The highlighted sentence is the evidence for the suggested route.
 
-The browser demo uses [sample tickets](web/src/samples.ts) and local rules. Reload to reset it. Run the Java service below to use your own model.
+In a fresh chat, say “Cancel the refund,” then “Don’t cancel it.” Approval stays paused. Open the handoff to see both instructions and the question billing needs to ask. If the request has already gone out, billing has to check whether it can still be stopped.
 
-## Run locally
+Switch to [Card hold](https://sensmon3.github.io/triage-desk/?case=hold) or [Refunded](https://sensmon3.github.io/triage-desk/?case=returned). The customer asks the same question, but the second entry now calls for a different reply.
 
-Use Java 21 and Maven 3.9. The bundled [Vue 3](https://vuejs.org/guide/typescript/overview.html) interface is already built.
+The [chat](web/chat) uses a fictional order and [local rules](web/chat/chat-engine.cjs). GitHub Pages opens a sample inbox from the scenario and day count. The conversation stays in the tab. **Play demo** plays both roles, including approval. Nothing reaches a bank or a customer.
+
+In the [refund lab](https://sensmon3.github.io/demos/refund/?lang=en), the policy changes halfway through a draft. Does the desk catch it?
+
+## Review a ticket
+
+The [sample inbox](https://sensmon3.github.io/triage-desk/inbox.html) shows the routing suggestion alongside the customer's words. On [ticket #1048](docs/inbox.png), change **High** to **Normal** and click **Save changes**. Open **Route changed** in Activity to see both decisions.
+
+On **#1044**, the suggested quote doesn't appear in the message. The inbox rejects that suggestion. Reload to restore the [sample tickets](web/src/samples.ts).
+
+[HTTP API](docs/API.md)
+
+## Run your own inbox
+
+Build with Java 21 and Maven 3.9. The [Vue 3](https://vuejs.org/guide/typescript/overview.html) client is already bundled.
 
 ```sh
 mvn clean package
 java -jar target/triage-desk.jar
 ```
 
-Open [127.0.0.1:8313](http://127.0.0.1:8313). The inbox starts empty. Click **New ticket**, enter a message and choose **Suggest route** or classify the ticket directly. The local rules match English keywords. [Spring Boot](https://docs.spring.io/spring-boot/3.5/system-requirements.html) stores the inbox and its history in an H2 file under `./data`, relative to the launch directory.
+Open [the local chat](http://127.0.0.1:8313/chat?followup=late), click **Review handoff** and choose **Create local ticket**. The server builds a summary from its [handoff catalog](web/chat/handoff.json). If you lose the response, retry in the same dialog. [The receipt and the ticket](docs/API.md#chat-handoffs) commit together, so the retry brings back the same ticket.
 
-## Connect a model
+In the [inbox](http://127.0.0.1:8313), click **Suggest route** or set the category and priority yourself. The default rules match Chinese and English keywords. You can also start from **New ticket**.
 
-Set the base URL to enable an [OpenAI-compatible Chat Completions](https://developers.openai.com/api/reference/resources/chat) service. This PowerShell example assumes a model gateway already running on port 8311.
+[Spring Boot](https://docs.spring.io/spring-boot/3.5/system-requirements.html) saves messages and history in an H2 file under `./data` in the directory you launched it from. Keep this single-user app on loopback. It has no login or access controls, and reviewers enter their own names.
+
+## Ask a model to interpret a question
+
+With a model configured, open the [local chat](http://127.0.0.1:8313/chat) and ask “What did you collect from me?” If the rules don't recognize your wording, **Try model lookup** shows you the exact text first. Only **Send to configured model** shares that question. Use made-up details.
+
+The model can pick a [topic and a quote](docs/API.md#chat-topics). For a match on `TOTAL`, the page reads the balance from the local ledger. Switch from **Charged twice** to **Card hold** and try the same question again. Only the first charge counts toward the total in the second case.
+
+## Model settings
+
+The [adapter](src/main/java/dev/triage/ModelSuggester.java) sends non-streaming requests to an [OpenAI-compatible Chat Completions endpoint](https://developers.openai.com/api/reference/resources/chat). Chat lookup sends one question. **Suggest route** in the inbox sends the ticket title and body. Use HTTPS for remote providers, especially with a bearer token. Leave `TRIAGE_MODEL_BASE_URL` unset for offline use.
+
+For a local gateway on port 8311 with strict JSON Schema support, restart the JAR from PowerShell.
 
 ```powershell
 $env:TRIAGE_MODEL_BASE_URL = "http://127.0.0.1:8311/v1"
@@ -32,24 +58,25 @@ $env:TRIAGE_MODEL_STRUCTURED = "true"
 java -jar target/triage-desk.jar
 ```
 
-- The base URL accepts an optional trailing `/v1`. Leave it unset to use the offline rules.
-- `TRIAGE_MODEL_NAME` defaults to `local-chat`. Set `TRIAGE_MODEL_API_KEY` through the environment if your provider requires a bearer token.
-- Enable `TRIAGE_MODEL_STRUCTURED` only for gateways that support a strict JSON schema and temperature zero. It defaults to `false`. Both modes validate the result locally.
-- `TRIAGE_MODEL_TIMEOUT` defaults to `20s`. Provider errors, timeouts and rejected output become retryable events. A reviewer can still finish the ticket manually.
+| Environment variable | Default | Notes |
+| --- | --- | --- |
+| `TRIAGE_MODEL_BASE_URL` | Unset | A trailing `/v1` is optional. |
+| `TRIAGE_MODEL_NAME` | `local-chat` | Use the model name your gateway exposes. |
+| `TRIAGE_MODEL_API_KEY` | Unset | Set only if the provider needs a bearer token. |
+| `TRIAGE_MODEL_STRUCTURED` | `false` | Enable only if the gateway supports strict JSON Schema and temperature zero. |
+| `TRIAGE_MODEL_TIMEOUT` | `20s` | A timeout leaves a retryable event on the ticket. |
 
-A suggestion request sends the title and body to the configured provider. Use a trusted endpoint and test data. This single-user application binds to loopback. Reviewer names are self-reported and the local database contains message text. It has no login or access-control layer.
+[Local validation](src/main/java/dev/triage/ModelOutput.java) runs with or without strict schema support. An inbox route must have exactly four string fields. `category` and `priority` must be recognized values, `reason` explains the choice and `evidence` must appear verbatim in the body. A correct quote can still support a bad suggestion. Only a reviewer can close the ticket.
 
-## How a decision is recorded
+A provider error or invalid response stays in the timeline. You can retry or finish the review by hand.
 
-The [model adapter](src/main/java/dev/triage/ModelSuggester.java) sends a non-streaming request. [Validation](src/main/java/dev/triage/ModelOutput.java) requires four string fields, a known category and priority, and a verbatim quote from the body. A valid quote can still accompany a wrong classification. Only a human review closes the ticket.
+### HTTP 409 on save
 
-The model runs outside the database transaction. [TicketStore](src/main/java/dev/triage/TicketStore.java) compares the original version during each update and appends one event in the same transaction. A late response or competing review gets HTTP 409. Reload to inspect the winning revision. Failed attempts stay in the timeline.
+The model call runs outside the database transaction. [TicketStore](src/main/java/dev/triage/TicketStore.java) checks the ticket version and saves each update with its history entry in one transaction. If someone else saved first, a late suggestion or second review gets HTTP 409. Reload the ticket to see what changed. See the [API examples](docs/API.md).
 
-See the [HTTP contract](docs/API.md) for request examples and failure handling.
+## Frontend development
 
-## Change the interface
-
-Use Node.js 24 and npm. Run the following from the repository root.
+Use Node.js 24 and npm from the repository root.
 
 ```sh
 npm --prefix web ci
@@ -58,9 +85,9 @@ npm --prefix web run demo
 mvn clean package
 ```
 
-The [Vite build](https://vite.dev/guide/build) type-checks the Vue components and regenerates `docs/index.html` with the font, icons and third-party notices embedded. The JAR switches this same page into API mode at serve time. For live editing, run `npm --prefix web run dev` alongside the Java service.
+The [Vite build](https://vite.dev/guide/build) checks the Vue types and bundles the inbox into `docs/inbox.html`. The same build writes the chat to `docs/index.html`. The JAR serves both pages in API mode. For live editing, run `npm --prefix web run dev` alongside the Java service.
 
-Maven tests use H2 and a loopback mock provider. For the browser suite, install Chromium once and run the tests from `web` after packaging the JAR.
+Maven tests use H2 and a local mock provider. For the browser tests, package the JAR first and install Chromium once.
 
 ```sh
 cd web
@@ -68,7 +95,7 @@ npx playwright install chromium
 npm run e2e
 ```
 
-The browser suite starts its own Java process on port 18313 with an in-memory database. It covers offline use, narrow screens, Chinese input, overrides and conflicting browser tabs.
+Playwright starts its own Java process on port 18313 with an in-memory database. The suite covers offline use, narrow screens, Chinese input, draft retention across language changes, overrides and edits from conflicting tabs.
 
 ## License
 

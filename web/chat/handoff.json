@@ -1,0 +1,104 @@
+{
+  "states": {
+    "review": {
+      "rule": "§4.2",
+      "zh": "第二笔 $249 已入账，还没有申请退款。",
+      "en": "The second $249 charge posted. No refund requested."
+    },
+    "requested": {
+      "rule": "§4.2",
+      "zh": "已申请退回第二笔 $249，目前没有到账记录。",
+      "en": "A refund was requested for the extra $249. No credit on file yet."
+    },
+    "returned": {
+      "rule": "§4.3",
+      "zh": "09:45 已记录一笔 $249 的退款。",
+      "en": "A $249 credit was recorded at 09:45."
+    },
+    "hold": {
+      "rule": "§4.1",
+      "zh": "第二笔 $249 仍是预授权。",
+      "en": "The second $249 is still on hold."
+    }
+  },
+  "reasons": {
+    "late": {
+      "states": ["requested"],
+      "zh": {
+        "title": "退款超过预计时间",
+        "report": "客户已等了 {days} 个工作日，仍未收到退款。",
+        "task": "请查退款流水和银行参考号。不要重复提交退款。"
+      },
+      "en": {
+        "title": "Refund past the estimate",
+        "report": "The customer reports waiting {days} business days without a credit.",
+        "task": "Trace the refund and check the bank reference. Do not issue a second refund."
+      }
+    },
+    "withdraw": {
+      "states": ["requested", "review"],
+      "zh": {
+        "title": "客户想撤回退款申请",
+        "report": "客户希望停止退款。",
+        "task": "请先确认客户意愿，再查能否撤销。不要承诺已经取消。"
+      },
+      "en": {
+        "title": "Customer wants to stop the refund",
+        "report": "The customer asked to stop the refund.",
+        "task": "Confirm the request and check whether cancellation is possible. Do not promise a reversal."
+      }
+    },
+    "reconfirm": {
+      "states": ["review"],
+      "zh": {
+        "title": "请再次确认退款意愿",
+        "report": "客户先要求取消退款，随后又表示不要取消。",
+        "task": "审批仍暂停。请先向客户确认第二笔 $249 是否要退。"
+      },
+      "en": {
+        "title": "Check whether the customer still wants a refund",
+        "report": "The customer first asked to cancel the refund, then said not to cancel it.",
+        "task": "Keep approval paused. Ask the customer whether to refund the second $249 charge."
+      }
+    },
+    "missing": {
+      "states": ["returned"],
+      "zh": {
+        "title": "已退款，客户账单未显示",
+        "report": "客户没在卡上看到这笔退款。",
+        "task": "请核对入账凭证和银行参考号，不要二次退款。"
+      },
+      "en": {
+        "title": "Credit missing from the statement",
+        "report": "The customer cannot find the credit on their statement.",
+        "task": "Check the receipt and bank reference. Do not repeat the refund."
+      }
+    },
+    "posted": {
+      "states": ["hold"],
+      "zh": {
+        "title": "预授权状态有出入",
+        "report": "客户说预授权也扣款了。",
+        "task": "先查第二笔是否入账，再决定能否退款。"
+      },
+      "en": {
+        "title": "Hold may have settled",
+        "report": "The customer says the hold has become a charge.",
+        "task": "Check the settlement record before considering a refund."
+      }
+    },
+    "human": {
+      "states": ["review", "requested", "returned", "hold"],
+      "zh": {
+        "title": "请人工复核第二笔付款",
+        "report": "客户想找人工核对账单。",
+        "task": "请核对 PAY-832 和发票 INV-8831，再联系客户。"
+      },
+      "en": {
+        "title": "Check the second entry",
+        "report": "The customer asked for a human review.",
+        "task": "Check PAY-832 against invoice INV-8831 before replying."
+      }
+    }
+  }
+}

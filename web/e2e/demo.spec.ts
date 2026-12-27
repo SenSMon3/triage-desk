@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 
-const demo = new URL('../../docs/index.html', import.meta.url).href
+const demo = new URL('../../docs/inbox.html', import.meta.url).href
 
 test('the offline demo filters, retries and closes a ticket without network access', async ({ page }) => {
   const requests: string[] = []

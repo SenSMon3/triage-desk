@@ -57,6 +57,11 @@ header { background: white; border-bottom: 1px solid var(--line); }
 .branding, .tools, .mode { display: flex; align-items: center; }
 .branding { gap: 11px; font-size: 22px; font-weight: 800; letter-spacing: -1.1px; white-space: nowrap; }
 .tools { gap: 14px; }
+.bar > #open-chat { color: #076853; font-size: 14px; font-weight: 700; margin-inline: 9px auto; }
+@media (max-width: 655px) {
+  .bar:has(> #open-chat) { flex-wrap: wrap; padding-block: 10px; gap: 9px; }
+  .bar > #open-chat { font-size: 12px; margin-inline: 0 auto; }
+}
 #language {
   min-width: 46px; min-height: 34px; padding-inline: 6px; border: 1px solid var(--line);
   color: var(--teal); font-size: 13px; font-weight: 700; border-radius: 9px;

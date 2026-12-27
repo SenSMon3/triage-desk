@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { History } from 'lucide-vue-next'
+import { History } from '@lucide/vue'
 import { action, label, t, timestamp } from './language.ts'
 import type { Audit } from './types.ts'
 

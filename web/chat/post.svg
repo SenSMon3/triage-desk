@@ -1,0 +1,58 @@
+<svg viewBox="0 0 520 145" xmlns="http://www.w3.org/2000/svg" fill="none" stroke-linecap="round" stroke-linejoin="round" preserveAspectRatio="xMidYMid meet">
+  <defs>
+    <radialGradient id="dawn"><stop stop-color="#bff5c9" stop-opacity=".38"/><stop offset="1" stop-color="#47d1a7" stop-opacity="0"/></radialGradient>
+    <linearGradient id="cardFill" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffe393"/><stop offset="1" stop-color="#f5ae5b"/></linearGradient>
+    <linearGradient id="fold" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fffff5"/><stop offset="1" stop-color="#dcefe5"/></linearGradient>
+    <g id="shine"><path d="M0-7Q.7-.8 6 0 1 .6 0 7-.8 1-6 0-1-.7 0-7Z" fill="currentColor"/></g>
+    <g id="smallMarks" stroke="#133e36" stroke-width="2"><path d="M18 39h3m4 0h3m4 0h3m4 0h3m12 0h12"/></g>
+    <pattern id="mesh" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="5" cy="5" r=".8" fill="#0d544b" opacity=".16"/></pattern>
+  </defs>
+  <ellipse cx="260" cy="75" rx="135" ry="116" fill="url(#dawn)"/>
+  <path d="M16 122h485" stroke="#a1eed9" opacity=".12" stroke-dasharray="2 8"/>
+  <g stroke="#9ce8bc" opacity=".21">
+    <circle cx="258" cy="78" r="74" stroke-dasharray="1 7" stroke-width="1.6"/><circle cx="258" cy="78" r="64"/>
+  </g>
+  <circle cx="258" cy="78" r="56" fill="#b1e6b3" opacity=".16"/>
+  <g stroke="#9fe5d6" stroke-width="1.7" stroke-dasharray="3 6" opacity=".7">
+    <path d="M113 71C150 71 152 46 208 59"/><path d="M311 86C366 91 369 57 422 65"/>
+  </g>
+  <g class="parcel1"><circle r="11" fill="#9affd7" opacity=".13"/><circle r="4" fill="#caffdd" stroke="#7ed38b" stroke-width="1.6"/></g>
+  <g class="parcel2"><circle r="11" fill="#ffe28a" opacity=".2"/><circle r="4" fill="#fff1ad" stroke="#ffaa3e" stroke-width="1.6"/></g>
+  <path d="M157 53l5 4-3 6m199 11 7 2-2 7" stroke="#abead7" stroke-width="1.8"/>
+  <g color="#ffd983"><use href="#shine" x="185" y="101" class="spark"/><use href="#shine" x="336" y="29" class="spark"/><use href="#shine" x="34" y="73"/></g>
+  <g color="#9ceacd" opacity=".85"><use href="#shine" x="130" y="28"/><use href="#shine" x="393" y="104" class="spark"/><use href="#shine" x="493" y="48"/></g>
+  <g fill="#c8f8d8" opacity=".7"><circle cx="367" cy="44" r="1.8"/><circle cx="180" cy="24" r="2.1"/><circle cx="144" cy="95" r="1.9"/><circle cx="48" cy="32" r="2.2"/><circle cx="482" cy="111" r="2.3"/></g>
+  <g transform="translate(41 41)">
+    <ellipse cx="49" cy="75" rx="44" ry="5" fill="#062c2c" opacity=".35"/>
+    <g class="paperL" stroke="#0c3733" stroke-width="2.5">
+      <g transform="rotate(-14 42 34)"><rect x="1" y="1" width="77" height="51" rx="8" fill="#71d5ae"/><path d="M2 11h75v9H2" fill="#256059"/></g>
+      <g transform="translate(13 14) rotate(8 43 26)">
+        <rect width="79" height="50" rx="7.5" fill="url(#cardFill)"/>
+        <rect width="79" height="50" rx="7.5" fill="url(#mesh)" stroke="none"/>
+        <path d="M5 3h58" stroke="#fff7c0" stroke-width="1.5"/>
+        <rect x="11" y="14" width="16" height="11" rx="2.4" fill="#fff0b6" stroke-width="1.7"/>
+        <path d="M16 14v11m6-11v11m-11-5.5h5m6 0h5" stroke-width="1.4"/>
+        <circle cx="57" cy="15" r="6.4" fill="#e67849" stroke="none"/><circle cx="64" cy="15" r="6.4" fill="#fff1b6" stroke="none" opacity=".83"/>
+        <use href="#smallMarks" x="-5" y="-3"/>
+      </g>
+    </g>
+  </g>
+  <g transform="translate(196 8)">
+    <!--bird-->
+  </g>
+  <g transform="translate(408 30)">
+    <ellipse cx="37" cy="87" rx="37" ry="4.8" fill="#062c2c" opacity=".36"/>
+    <g class="paperR" stroke="#0b3c35" stroke-width="2.5">
+      <g transform="rotate(6 35 39)">
+        <path d="M8 2h37l15 15v57l-6-4-7 5-7-5-7 5-7-5-7 5-7-5-7 5V6q0-4 3-4Z" fill="url(#fold)"/>
+        <path d="M45 2v12a3 3 0 0 0 3 3h12" fill="#87d5b4"/>
+        <path d="M17 18h17M17 30h31M17 39h23" stroke-width="3.3" stroke="#488573"/>
+        <path d="M17 51h12m-12 5h17" stroke-width="2" stroke="#76ad99"/>
+      </g>
+      <g class="stamp" transform="translate(57 57)">
+        <circle r="17.5" fill="#ffc765"/><path class="pendingMark" d="M0-9V1l6 3"/>
+        <path class="paidMark" d="M-8 0l6 6L8-6" stroke-width="4"/>
+      </g>
+    </g>
+  </g>
+</svg>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { displayTicket, message, t, toggleLanguage, zh } from './language.ts'
+import { displayTicket, message, sampleHandoff, t, toggleLanguage, zh } from './language.ts'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
-import { Inbox, Plus, RotateCcw } from 'lucide-vue-next'
+import { Inbox, Plus, RotateCcw } from '@lucide/vue'
 import { demoDesk } from './demo.ts'
 import { samples } from './samples.ts'
 import { http } from './http.ts'
@@ -17,14 +17,20 @@ import NewTicket from './NewTicket.vue'
 
 const props = defineProps<{ demo: boolean }>()
 const { current, engine, queue, busy, failure, stale, reviewed, search, visible, open, showQueue,
-  reload, select, create, suggest, review } = useDesk(props.demo ? demoDesk(samples()) : http)
+  reload, select, create, suggest, review } = useDesk(props.demo
+    ? demoDesk(sampleHandoff ? [sampleHandoff, ...samples()] : samples())
+    : http)
 const display = computed(() => current.value && displayTicket(current.value))
 const draft = ref<Draft>()
 const creating = ref(false)
 const reviewer = ref(props.demo ? 'Alex Morgan' : '')
 const newButton = ref<HTMLButtonElement>()
 
-onMounted(reload)
+onMounted(async () => {
+  if (!await reload() || props.demo) return
+  const id = Number(new URLSearchParams(location.search).get('ticket'))
+  if (queue.value.some(ticket => ticket.id === id) && id !== current.value?.id) await select(id)
+})
 watch(() => [current.value?.id, showQueue.value], async () => {
   await nextTick()
   window.scrollTo({ top: 0 })
@@ -71,6 +77,7 @@ function reset() {
         Triage Desk
       </div>
       <DemoLinks v-if="demo" />
+      <a v-else id="open-chat" :href="'./chat' + t('', '?lang=zh')">{{ t('Try chat', '客服对话') }}</a>
       <div class="tools">
         <span v-if="demo" class="mode" :title="t('Fictional tickets, local rules, resets on reload', '示例工单使用本地规则，刷新后重置。')">{{ t('Demo', '演示') }}<span>{{ t(' · Sample data', ' · 示例工单') }}</span></span>
         <span v-else-if="engine" class="mode">{{ engine === 'model' ? t('AI model', 'AI 模型') : t('Local rules', '本地规则') }}</span>

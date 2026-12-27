@@ -22,6 +22,23 @@ class ApiTest {
     @Autowired ObjectMapper json;
 
     @Test
+    void chatLookupIsOptInAndCannotChangePaymentFields() throws Exception {
+        mvc.perform(post("/api/chat/topic").contentType(APPLICATION_JSON)
+            .content("{\"question\":\"What did you collect?\"}")).andExpect(status().isServiceUnavailable());
+        for (var body : new String[]{
+                "{\"question\":\"What did you collect?\",\"amount\":999}",
+                "{\"question\":\"Please deduct\",\"state\":\"returned\"}",
+                "{\"question\":\"My CVV\"}", "{\"question\":\"验证码\"}",
+                "{\"question\":\"my email is a@example.test\"}", "{\"question\":\"1234 56\"}",
+                "{\"question\":\"a＠example.test\"}", "{\"question\":\"4242.4242.4242.4242\"}",
+                "{\"question\":\"a\\u200Bb\"}", "{\"question\":\"１２３４５６\"}",
+                "{\"question\":\"\"}", "{\"question\":\"" + "a".repeat(301) + "\"}"}) {
+            mvc.perform(post("/api/chat/topic").contentType(APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest());
+        }
+    }
+
+    @Test
     void intakeThroughReviewReturnsHistoryAndRejectsStaleDecisions() throws Exception {
         mvc.perform(get("/api/health")).andExpect(status().isOk()).andExpect(jsonPath("$.engine").value("rules"));
         var created = mvc.perform(post("/api/tickets").contentType(APPLICATION_JSON).content("""

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
-import { CheckCheck, CircleAlert, Inbox, RotateCw, Search, Sparkles } from 'lucide-vue-next'
+import { CheckCheck, CircleAlert, Inbox, RotateCw, Search, Sparkles } from '@lucide/vue'
 import type { Summary } from './types.ts'
 import { label, since, status, subject, t } from './language.ts'
 

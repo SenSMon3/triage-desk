@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f4f6f1">
+  <meta name="desk-mode" content="demo">
+  <meta name="description" content="Check a pair of card entries, ask a follow-up and decide whether to send the case to billing.">
+  <title>Triage Desk · Pip</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='10' fill='%23087461'/%3E%3Cpath stroke='white' stroke-width='4' stroke-linecap='round' d='M9 11h18M11 18h14M15 25h6'/%3E%3C/svg%3E">
+  <style>%%style%%</style>
+</head>
+<body data-phase="lookup" data-case="double" data-tab="chat" data-step="0">
+  <header class="mast">
+    <div class="wrap topline">
+      <div class="brand">
+        <svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#087461"/><path stroke="white" stroke-width="3.7" stroke-linecap="round" d="M9 11h18M11 18h14M15 25h6"/></svg>Triage Desk
+      </div>
+      <div class="navtabs">
+        <span class="here"><span data-i="chat"></span><span data-t="conversation"></span></span>
+        <a id="inbox" data-project="triage-desk"><span data-i="inbox"></span><span data-t="inbox"></span></a>
+      </div>
+      <nav>
+        <a id="collection" data-project="demos"><span data-i="back"></span><span data-t="gallery"></span></a>
+        <div class="switch">
+          <button type="button" id="switch" aria-controls="links" aria-expanded="false"><span data-i="grid"></span><span class="switchLabel" data-t="switch"></span><span data-i="down"></span></button>
+          <div class="popover" id="links" hidden>
+            <a data-project="demos" data-t="gallery"></a>
+            <a data-project="demos/refund" data-t="lab"></a>
+            <a data-project="triage-desk" data-t="inbox"></a>
+            <a data-project="model-ferry">Model Ferry</a>
+            <a data-project="signal-yard">Signal Yard</a>
+            <a data-project="tool-receipts">Tool Receipts</a>
+            <a data-project="source-window">Source Window</a>
+            <a data-project="redis-inference-queue">Redis Inference Queue</a>
+            <a data-project="batch-lane">Batch Lane</a>
+          </div>
+        </div>
+        <span class="divider"></span>
+        <button id="language" type="button">EN</button>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="headline">
+      <div class="heading">
+        <h1 data-t="heading"></h1>
+        <span class="caseNo">#1048</span>
+      </div>
+      <div class="scenario">
+        <div class="modes" role="group" id="modes">
+          <button data-case="double"><span data-i="copy"></span><span data-t="double"></span></button>
+          <button data-case="hold"><span data-i="clock"></span><span data-t="hold"></span></button>
+          <button data-case="returned"><span data-i="return"></span><span data-t="returned"></span></button>
+        </div>
+        <button id="replay" class="squared" type="button"><span data-i="reload"></span></button>
+      </div>
+    </div>
+    <div class="phoneTabs">
+      <button id="toChat" aria-controls="chat" data-t="chatTitle"></button>
+      <button id="toDesk" aria-controls="desk"><span data-t="operator"></span><i></i></button>
+    </div>
+    <div class="stage">
+      <section id="chat" aria-labelledby="chatTitle">
+        <div class="cap">
+          <div class="customer">
+            <div id="smallPip" aria-hidden="true"></div>
+            <div class="portrait">
+              <svg viewBox="0 0 50 50" width="44" height="44" role="presentation">
+                <rect width="50" height="50" fill="#F5D8AC"/><path d="M8 45C12 36 7 23 13 13C16 5 28 4 33 9Q40 11 40 23L43 47Z" fill="#283B3B"/>
+                <path d="M20 34v-8h10v9l7 5-19 4Z" fill="#E99C6E"/>
+                <path d="M8 52Q9 35 20 35Q25 44 30 35Q43 36 45 52" fill="#267F74"/>
+                <path d="M18 35q5 9 14 0l3 1q-8 15-19 0" fill="#F3F5EB"/>
+                <path d="M17 16Q18 8 30 11q9 1 7 15-2 10-10 8Q20 33 18 26q-5 0-4-4t4-1Z" fill="#FFBC8F"/>
+                <path d="M12 21Q11 5 28 8Q39 6 39 21L29 14Q25 21 17 21L17 19Z" fill="#263938"/>
+                <path d="M24 22v1m9-1v1M28 29q2 1 4-1" stroke="#4B3931" stroke-width="1.5" stroke-linecap="round" fill="none"/><path d="M29 23v3h1" fill="none" stroke="#CC775C"/>
+                <ellipse cx="22" cy="26" rx="2.6" ry="1.4" fill="#F28D69"/><circle cx="16" cy="26" r="1.6" fill="#FFF5D3"/>
+              </svg>
+            </div>
+            <div><h2 id="chatTitle" data-t="name"></h2><div class="sub"><span class="online"></span><span data-t="who"></span></div></div>
+          </div>
+          <button id="auto" type="button" aria-pressed="false"><span data-i="play"></span><span data-t="watch"></span></button>
+        </div>
+        <div id="messages" role="log" aria-live="polite" aria-relevant="additions"></div>
+        <div class="writer">
+          <div id="prompts" class="prompts"></div>
+          <form id="askForm">
+            <input type="text" autocomplete="off" spellcheck="false" name="question" id="question" maxlength="300">
+            <button id="send" type="submit" disabled><span data-i="send"></span></button>
+          </form>
+        </div>
+        <button id="jump"><span id="jumpLabel" data-t="review"></span><span data-i="arrow"></span></button>
+      </section>
+      <section id="desk" aria-labelledby="deskTitle">
+        <div class="signal">
+          <div class="signalTop">
+            <h2 id="deskTitle"><span class="signalLight"></span><span data-t="copilot"></span></h2>
+            <button class="mobileStop" id="stopPlay" type="button" hidden><span data-i="pause"></span><span data-t="stop"></span></button>
+            <span class="liveState" aria-live="polite" id="phase"></span>
+          </div>
+          <div id="map" aria-hidden="true">%%scene%%</div>
+        </div>
+        <div id="inspector">
+          <div class="trail">
+            <div class="track" id="ledgerStep">
+              <span class="bead" data-i="tick"></span>
+              <div class="stepText">
+                <div class="labelLine"><h3 data-t="checkBill"></h3><button type="button" class="proof" id="evidence"><span>TD-1048</span><span data-i="up"></span></button></div>
+                <p id="finding"></p>
+              </div>
+            </div>
+            <div class="track" id="ruleStep">
+              <span class="bead" data-i="tick"></span>
+              <div class="stepText">
+                <div class="labelLine"><h3 data-t="checkRule"></h3><button class="proof" id="reference" type="button"><span id="rule"></span><span data-i="up"></span></button></div>
+                <p id="policy"></p>
+              </div>
+            </div>
+            <div class="track" id="writeStep">
+              <span class="bead" data-i="pencil"></span>
+              <div class="stepText">
+                <div class="labelLine"><h3 id="draftLabel" data-t="draft"></h3><button type="button" id="edit"><span data-i="pencil"></span><span data-t="edit"></span></button></div>
+                <div id="wording"><p id="proposed"></p></div>
+                <div id="editor" hidden>
+                  <textarea id="draft" rows="3" aria-labelledby="draftLabel" aria-describedby="draftError"></textarea>
+                  <div class="editorbar">
+                    <button type="button" id="cancel" data-t="cancel"></button>
+                    <button type="button" id="save" data-t="save"></button>
+                  </div>
+                  <p id="draftError" role="alert" hidden></p>
+                </div>
+              </div>
+            </div>
+            <button id="escalation" hidden type="button" aria-haspopup="dialog" aria-controls="proofDialog">
+              <span data-i="inbox"></span>
+              <span><strong id="escalationTitle"></strong><small id="escalationNote"></small></span>
+              <span data-i="arrow"></span>
+            </button>
+          </div>
+          <div class="actions">
+            <button id="paused" type="button" hidden><span data-i="inbox"></span><span data-t="handoff"></span></button>
+            <div id="impact" hidden>
+              <span data-t="money"></span><strong id="amount">$249.00</strong>
+            </div>
+            <button id="approve" type="button" disabled><span data-i="send"></span><span id="approval"></span></button>
+            <button id="skip" type="button"><span data-t="skip"></span><span data-i="skip"></span></button>
+            <div class="doneBar" id="result" hidden>
+              <span class="seal" data-i="tick"></span>
+              <div><strong id="outcome"></strong><p id="receipt"></p></div>
+              <button id="next" type="button"><span data-t="next"></span><span data-i="arrow"></span></button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+    <footer><span class="footnote"><span data-i="shield"></span><span data-t="local"></span></span>
+      <a data-project="demos/refund"><span data-t="lab"></span> <span data-i="up"></span></a>
+      <a data-repo="triage-desk">GitHub <span data-i="up"></span></a></footer>
+  </main>
+  <dialog id="proofDialog" aria-labelledby="dialogTitle">
+    <div class="dialogtop"><h2 id="dialogTitle"></h2><button id="close" type="button" class="squared" autofocus><span data-i="x"></span></button></div>
+    <div id="documentView"></div>
+  </dialog>
+  <div id="delivering" hidden aria-hidden="true"><span data-i="send"></span></div>
+  <script type="application/json" id="catalog">%%catalog%%</script>
+  <script>%%engine%%</script>
+  <script>%%script%%</script>
+  <script type="text/plain" id="third-party-notices">Manrope
+%%license%%</script>
+</body>
+</html>

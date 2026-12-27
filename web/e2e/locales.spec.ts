@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 
-const demo = new URL('../../docs/index.html?lang=zh', import.meta.url).href
+const demo = new URL('../../docs/inbox.html?lang=zh', import.meta.url).href
 
 test('a language switch preserves the route, draft, evidence and review history', async ({ page }) => {
   await page.context().setOffline(true)
@@ -50,7 +50,8 @@ test('the project switcher follows the language without reloading the ticket', a
   await picker.press('ArrowDown')
   await expect(nav.getByRole('link', { name: /Model Ferry/ })).toBeFocused()
   await expect(nav.locator('[aria-current="page"]')).toContainText('Triage Desk')
-  await expect(nav.locator('.demo-list a')).toHaveCount(6)
+  await expect(nav.locator('.demo-list a')).toHaveCount(7)
+  await expect(nav.getByRole('link', { name: /退款实验/ })).toHaveAttribute('href', gallery + 'demos/refund/?lang=zh')
   await expect(nav.getByRole('link', { name: /Signal Yard/ })).toHaveAttribute('href', gallery + 'signal-yard/?lang=zh')
   await expect(nav.getByRole('link', { name: /Batch Lane/ })).toHaveAttribute('href', gallery + 'batch-lane/?lang=zh')
   await page.keyboard.press('Escape')

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { message, t } from './language.ts'
-import { Plus, X } from 'lucide-vue-next'
+import { Plus, X } from '@lucide/vue'
 import type { Intake } from './types.ts'
 
 defineProps<{ demo: boolean, busy: boolean, failure: string }>()

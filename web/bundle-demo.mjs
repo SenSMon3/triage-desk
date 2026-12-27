@@ -10,7 +10,7 @@ const css = await read('dist/' + page.match(style)[1])
 if (css.includes('url(./') || /<\/style/i.test(css)) throw new Error('Expected self-contained CSS')
 
 const notices = []
-for (const dependency of ['vue', 'lucide-vue-next', '@fontsource-variable/manrope']) {
+for (const dependency of ['vue', '@lucide/vue', '@fontsource-variable/manrope']) {
   const license = await read('node_modules/' + dependency + '/LICENSE')
   notices.push(dependency + '\n\n' + license.trim())
 }
@@ -21,4 +21,5 @@ const html = page
   .replace('</body>', () => '<script type="text/plain" id="third-party-notices">\n' + licenses + '\n</script>\n  </body>')
 if (html.includes('./assets/')) throw new Error('External assets remain')
 await mkdir('../docs', { recursive: true })
-await writeFile('../docs/index.html', html)
+await writeFile('../docs/inbox.html', html)
+await import('./chat/build.cjs')

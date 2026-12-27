@@ -8,4 +8,5 @@ Third-party code, libraries and assets retain their own licenses.
 This license does not cover separate artwork, personal media or trademarks.
 
 The bundled web app includes notices for Vue, Lucide and Manrope.
-See the third-party-notices block in docs/index.html.
+See the third-party-notices block in docs/inbox.html. The chat demo in
+docs/index.html includes the Manrope license in its own notices block.

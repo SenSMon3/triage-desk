@@ -12,9 +12,11 @@ npx playwright install chromium
 npm run e2e
 ~~~
 
-The demo build writes [the standalone page](docs/index.html) before Maven
-embeds it. Edit the Vue source in [web/src](web/src) and rebuild. Keep
-the third-party notices in the generated page.
+Edit the [chat demo](web/chat) or the [Vue inbox](web/src), then run
+`npm --prefix web run demo` to rebuild [the chat](docs/index.html) and
+[the inbox](docs/inbox.html). Maven embeds both pages and the
+[handoff catalog](web/chat/handoff.json). Keep the font
+and library notices in both pages.
 
 For a review conflict, give the two ticket versions and the order in which
 the tabs submitted. Add a service test for the winning update and a browser

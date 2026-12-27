@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { Pause, Play, RotateCcw } from 'lucide-vue-next'
+import { Pause, Play, RotateCcw } from '@lucide/vue'
 import { label, t } from './language.ts'
 import type { Draft, Ticket } from './types.ts'
 

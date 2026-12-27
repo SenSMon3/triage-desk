@@ -1,10 +1,12 @@
 import { ref } from 'vue'
 import { actionLabels, age, clock, label as english, statusLabels } from './presentation.ts'
 import type { Action, Status, Summary, Ticket } from './types.ts'
+import { unpackHandoff } from './handoff.ts'
 
 export const zh = ref(false)
 export const t = (en: string, cn: string) => zh.value ? cn : en
 let demo = false
+export let sampleHandoff: Ticket | undefined
 
 function syncPage() {
   document.documentElement.lang = t('en', 'zh-CN')
@@ -12,6 +14,12 @@ function syncPage() {
 }
 export function initLanguage(isDemo: boolean) {
   demo = isDemo
+  const handoff = isDemo && unpackHandoff(new URLSearchParams(location.search))
+  if (handoff) {
+    const cn = handoff.zh
+    examples[cn.id] = [cn.title, cn.body, cn.suggestion?.evidence, cn.suggestion?.reason]
+    sampleHandoff = handoff.en
+  }
   zh.value = /^(?:zh(?:[-_]cn|[-_]hans)?|cn)$/i.test(new URLSearchParams(location.search).get('lang') || '')
   syncPage()
 }

@@ -24,6 +24,47 @@ class ModelOutputTest {
         assertThat(output.evidence()).isEqualTo("500 error");
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "{\"topic\":\"REFUND\",\"evidence\":\"collect\"}",
+        "{\"topic\":\"TOTAL\",\"evidence\":\"collect\",\"amount\":999}",
+        "{\"topic\":\"CARD\",\"evidence\":\"collect\",\"topic\":\"TOTAL\"}",
+        "{\"topic\":\"CARD\",\"evidence\":\"not in the question\"}",
+        "{\"topic\":\"TOTAL\",\"evidence\":\"?\"}",
+        "{\"topic\":\"TOTAL\",\"evidence\":\"a\"}",
+        "{\"topic\":\"TOTAL\",\"evidence\":\" \"}",
+        "{\"topic\":\"TOTAL\",\"evidence\":\"collect\",\"action\":\"submit\"}",
+        "{\"topic\":\"TOTAL\",\"evidence\":\"collect\"} []",
+        "{\"topic\":\"TOTAL\",\"evidence\":123}"
+    })
+    void topicLookupCannotInventEvidenceOrRequestAnAction(String choice) throws Exception {
+        String envelope = envelope(choice);
+        assertThatThrownBy(() -> ModelOutput.match(envelope, "What did you collect?")).isInstanceOf(Failure.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"role", "choiceError", "messageError", "refusal", "tools", "function", "multiple"})
+    void aCompleteAnswerCannotOverrideAContradictoryEnvelope(String conflict) throws Exception {
+        var json = new JsonMapper();
+        var envelope = json.createObjectNode();
+        var choices = envelope.putArray("choices");
+        var choice = choices.addObject();
+        var message = choice.putObject("message");
+        message.put("role", "assistant").put("content", VALID);
+        switch (conflict) {
+            case "role" -> message.put("role", "user");
+            case "choiceError" -> choice.put("error", "failed");
+            case "messageError" -> message.put("error", "failed");
+            case "refusal" -> choice.put("refusal", "no");
+            case "tools" -> message.putArray("tool_calls").addObject().put("id", "unused");
+            case "function" -> message.putObject("function_call").put("name", "unused");
+            case "multiple" -> choices.add(choice.deepCopy());
+            default -> throw new AssertionError();
+        }
+        String payload = json.writeValueAsString(envelope);
+        assertThatThrownBy(() -> ModelOutput.parse(payload, "500 error")).isInstanceOf(Failure.class);
+    }
+
     @Test
     void rejectsHallucinatedOrCaseChangedEvidence() throws Exception {
         String response = envelope(VALID);

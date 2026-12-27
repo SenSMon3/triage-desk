@@ -54,7 +54,15 @@
       <resource>
         <directory>docs</directory>
         <targetPath>desk</targetPath>
-        <includes><include>index.html</include></includes>
+        <includes>
+          <include>inbox.html</include>
+          <include>index.html</include>
+        </includes>
+      </resource>
+      <resource>
+        <directory>web/chat</directory>
+        <targetPath>desk</targetPath>
+        <includes><include>handoff.json</include></includes>
       </resource>
       <resource>
         <directory>${project.basedir}</directory>

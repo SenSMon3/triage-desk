@@ -5,6 +5,8 @@ import java.sql.SQLException;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.stereotype.Repository;
@@ -18,6 +20,21 @@ public class TicketStore {
 
     public TicketStore(JdbcClient sql) {
         this.sql = sql;
+    }
+
+    record Receipt(long ticketId, String scenario) {}
+
+    Optional<Receipt> receipt(UUID requestId) {
+        return sql.sql("SELECT ticket_id, scenario FROM ticket_handoffs WHERE request_id = ?")
+            .param(requestId).query((row, n) -> new Receipt(row.getLong(1), row.getString(2))).optional();
+    }
+
+    @Transactional
+    public Ticket handoff(UUID requestId, String scenario, String title, String body) {
+        var ticket = create(title, body);
+        sql.sql("INSERT INTO ticket_handoffs(request_id, ticket_id, scenario) VALUES (?, ?, ?)")
+            .params(requestId, ticket.id(), scenario).update();
+        return ticket;
     }
 
     @Transactional

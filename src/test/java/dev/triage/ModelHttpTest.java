@@ -108,6 +108,43 @@ class ModelHttpTest {
         assertThatThrownBy(() -> model.suggest("Title", "Body")).hasMessage(Problem.UNAVAILABLE.message);
     }
 
+    @Test
+    void aTopicLookupSendsOnlyTheQuestionAndRequiresAnExactQuote() throws Exception {
+        structured = true;
+        String result = json.writeValueAsString(Map.of("topic", "TOTAL", "evidence", "collect"));
+        String payload = json.writeValueAsString(Map.of("choices", List.of(Map.of("message", Map.of("content", result)))));
+        var model = provider(200, payload, false);
+        var question = "What did you collect from me?";
+        var match = new ChatTopicController(model).topic(new ChatTopicController.Question(question));
+        assertThat(match).isEqualTo(new ModelOutput.Match(ModelOutput.Topic.TOTAL, "collect"));
+        var request = received.get();
+        var data = json.readTree(request.at("/messages/1/content").textValue());
+        assertThat(data.size()).isEqualTo(1);
+        assertThat(data.path("question").textValue()).isEqualTo(question);
+        assertThat(request.toString()).doesNotContain("PAY-832", "4242", "TD-1048", "$249");
+        var schema = request.at("/response_format/json_schema/schema");
+        assertThat(schema.path("required").size()).isEqualTo(2);
+        assertThat(schema.path("additionalProperties").asBoolean()).isFalse();
+    }
+
+    @Test
+    void aTimedOutQuestionLeavesTheCustomerFreeToUseLocalRules() {
+        var model = provider(200, "{}", true);
+        var controller = new ChatTopicController(model);
+        assertThatThrownBy(() -> controller.topic(new ChatTopicController.Question("What did you collect?")))
+            .isInstanceOf(org.springframework.web.server.ResponseStatusException.class)
+            .hasMessageContaining("504");
+    }
+
+    @Test
+    void upstreamTextDoesNotEscapeTheQuestionEndpoint() {
+        var controller = new ChatTopicController(provider(503, "sensitive upstream trace", false));
+        assertThatThrownBy(() -> controller.topic(new ChatTopicController.Question("What did you collect?")))
+            .isInstanceOf(org.springframework.web.server.ResponseStatusException.class)
+            .hasMessageContaining("502")
+            .hasMessageNotContaining("sensitive");
+    }
+
     private String completion(String finish, String refusal) throws Exception {
         var choice = json.createObjectNode();
         choice.put("finish_reason", finish);

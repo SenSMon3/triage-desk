@@ -6,7 +6,7 @@ export default defineConfig({
   base: './',
   server: {
     host: '127.0.0.1',
-    proxy: { '/api': 'http://127.0.0.1:8313' },
+    proxy: { '/api': 'http://127.0.0.1:8313', '/chat': 'http://127.0.0.1:8313' },
   },
   build: {
     assetsInlineLimit: 150_000,

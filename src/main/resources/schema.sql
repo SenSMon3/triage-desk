@@ -25,3 +25,10 @@ CREATE TABLE IF NOT EXISTS ticket_events (
     CHECK ((action IN ('CREATED', 'FAILED') AND category IS NULL AND priority IS NULL)
         OR (action NOT IN ('CREATED', 'FAILED') AND category IS NOT NULL AND priority IS NOT NULL))
 );
+
+-- Both the ticket and the receipt are inserted in the same transaction.
+CREATE TABLE IF NOT EXISTS ticket_handoffs (
+    request_id UUID PRIMARY KEY,
+    ticket_id BIGINT NOT NULL UNIQUE REFERENCES tickets(id),
+    scenario VARCHAR(80) NOT NULL
+);

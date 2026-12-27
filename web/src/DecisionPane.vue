@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { ArrowRight, Check, CheckCheck, ChevronDown, ClipboardCheck, PenLine } from 'lucide-vue-next'
+import { ArrowRight, Check, CheckCheck, ChevronDown, ClipboardCheck, PenLine } from '@lucide/vue'
 import { categories, priorities } from './types.ts'
 import type { Category, Draft, Priority, Review, Ticket } from './types.ts'
 import { label, priorityLabel, t } from './language.ts'

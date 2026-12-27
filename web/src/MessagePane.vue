@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { AlertTriangle, ArrowLeft, ArrowRight, Check, Clock3, Quote, RefreshCw, Sparkles } from 'lucide-vue-next'
+import { AlertTriangle, ArrowLeft, ArrowRight, Check, Clock3, Quote, RefreshCw, Sparkles } from '@lucide/vue'
 import type { Engine, Ticket } from './types.ts'
 import { label, priorityLabel, status, t, timestamp } from './language.ts'
 import { quote } from './presentation.ts'

@@ -60,6 +60,10 @@ onBeforeUnmount(() => {
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
       {{ t('All demos', '返回合集') }}
     </a>
+    <a id="open-chat" class="demo-home" :href="'./index.html' + t('', '?lang=zh')">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V7a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H8l-5 3zM8 9h8m-8 4h5"/></svg>
+      {{ t('Chat', '客服对话') }}
+    </a>
     <button type="button" class="demo-switch" aria-controls="demo-list" ref="trigger" :aria-expanded="open" @click="open = !open">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>
       {{ t('Switch demo', '切换项目') }}
@@ -94,6 +98,10 @@ onBeforeUnmount(() => {
       <a class="demo-item" :href="'https://sensmon3.github.io/signal-yard/' + t('', '?lang=zh')">
         <svg class="demo-glyph" style="background:#ffe9cf;color:#954219" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18m0-9c8 0 13-3 13-8M5 16h13M15 13l3 3-3 3M15 5l3-2 2 3"/></svg>
         <span>Signal Yard<small>{{ t('Agent harness', '智能体调度') }}</small></span>
+      </a>
+      <a class="demo-item" :href="'https://sensmon3.github.io/demos/refund/' + t('', '?lang=zh')">
+        <svg class="demo-glyph" style="background:#e6f5ef;color:#076853" viewBox="0 0 24 24"><path d="M3 8h14a4 4 0 0 1 0 8H9M8 3 3 8l5 5"/></svg>
+        <span>{{ t('Refund lab', '退款实验') }}<small>{{ t('Change a policy mid-request', '回复还在排队时修改政策') }}</small></span>
       </a>
     </div>
   </div>
@@ -180,7 +188,8 @@ onBeforeUnmount(() => {
 .demo-links .demo-glyph { box-sizing: border-box; width: 36px; height: 36px; padding: 7px; border-radius: 10px }
 .demo-links small { display: block; color: var(--dim-nav); font: 400 13px/1.4 "Segoe UI", system-ui, sans-serif }
 .demo-links .tick { margin-left: auto; width: 18px; height: 18px; stroke-width: 2.3 }
-@media (max-width: 965px) {
+.demo-links #open-chat { color: #076853 }
+@media (max-width: 1120px) {
   header .bar:has(.demo-links) { flex-wrap: wrap; padding-bottom: 10px; row-gap: 10px }
   .demo-links {
     order: -1;
@@ -195,5 +204,13 @@ onBeforeUnmount(() => {
   .demo-links .demo-home, .demo-links .demo-switch { min-height: 40px }
   .demo-links .demo-switch { border: none; padding: 0 5px }
   .demo-links .demo-list { width: min(100%, 335px); top: calc(100% + 3px) }
+}
+@media (max-width: 425px) {
+  .demo-links { gap: 4px; font-size: 12px }
+  .demo-links .demo-switch, .demo-links .demo-home { gap: 4px; padding: 0 }
+  .demo-links .demo-switch .chevron { display: none }
+}
+@media (max-width: 359px) {
+  .demo-links .demo-switch > svg:first-child { display: none }
 }
 </style>
