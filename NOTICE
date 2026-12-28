@@ -10,3 +10,9 @@ This license does not cover separate artwork, personal media or trademarks.
 The bundled web app includes notices for Vue, Lucide and Manrope.
 See the third-party-notices block in docs/inbox.html. The chat demo in
 docs/index.html includes the Manrope license in its own notices block.
+
+The optional test shop runs Vendure in a separate process. The portable
+ZIP contains the integration scripts and npm lockfile. Vendure Core 3.9.0
+(GPL-3.0-or-later) and its dependencies are installed separately.
+See https://github.com/vendurehq/vendure and the individual packages
+for their licenses.
