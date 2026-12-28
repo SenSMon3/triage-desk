@@ -1,49 +1,23 @@
 # Triage Desk
 
-One annual plan, two $249 entries on the card. Should support issue a refund?
+A local support inbox built with Spring Boot and Vue 3. It suggests a category and priority for each ticket and shows the sentence that led to the suggestion. Reviewers can change either field before saving.
 
-[Try the chat](https://sensmon3.github.io/triage-desk/) · [Watch a run](https://sensmon3.github.io/triage-desk/?play=1) · [Open the inbox](https://sensmon3.github.io/triage-desk/inbox.html) · [简体中文](README.zh-CN.md)
+[简体中文](README.zh-CN.md) · [Inbox](https://sensmon3.github.io/triage-desk/inbox.html) · [Chat](https://sensmon3.github.io/triage-desk/) · [HTTP API](docs/API.md)
 
-[![Pip checks two payments while a support agent reviews the suggested reply.](docs/chat.png)](https://sensmon3.github.io/triage-desk/?play=1)
+## Run locally
 
-Open [the chat five business days later](https://sensmon3.github.io/triage-desk/?followup=late). Mia still hasn't seen the credit. Click **Review handoff** to compare what she reported with the payment record, then **Review in inbox** to open ticket #1049. The highlighted sentence is the evidence for the suggested route.
-
-In a fresh chat, say “Cancel the refund,” then “Don’t cancel it.” Approval stays paused. Open the handoff to see both instructions and the question billing needs to ask. If the request has already gone out, billing has to check whether it can still be stopped.
-
-Switch to [Card hold](https://sensmon3.github.io/triage-desk/?case=hold) or [Refunded](https://sensmon3.github.io/triage-desk/?case=returned). The customer asks the same question, but the second entry now calls for a different reply.
-
-The [chat](web/chat) uses a fictional order and [local rules](web/chat/chat-engine.cjs). GitHub Pages opens a sample inbox from the scenario and day count. The conversation stays in the tab. **Play demo** plays both roles, including approval. Nothing reaches a bank or a customer.
-
-In the [refund lab](https://sensmon3.github.io/demos/refund/?lang=en), the policy changes halfway through a draft. Does the desk catch it?
-
-## Review a ticket
-
-The [sample inbox](https://sensmon3.github.io/triage-desk/inbox.html) shows the routing suggestion alongside the customer's words. On [ticket #1048](docs/inbox.png), change **High** to **Normal** and click **Save changes**. Open **Route changed** in Activity to see both decisions.
-
-On **#1044**, the suggested quote doesn't appear in the message. The inbox rejects that suggestion. Reload to restore the [sample tickets](web/src/samples.ts).
-
-[HTTP API](docs/API.md)
-
-## Run your own inbox
-
-Build with Java 21 and Maven 3.9. The [Vue 3](https://vuejs.org/guide/typescript/overview.html) client is already bundled.
+Java 21 and Maven 3.9 are required. The JAR includes the Vue client.
 
 ```sh
 mvn clean package
 java -jar target/triage-desk.jar
 ```
 
-Open [the local chat](http://127.0.0.1:8313/chat?followup=late), click **Review handoff** and choose **Create local ticket**. The server builds a summary from its [handoff catalog](web/chat/handoff.json). If you lose the response, retry in the same dialog. [The receipt and the ticket](docs/API.md#chat-handoffs) commit together, so the retry brings back the same ticket.
+Open the [inbox](http://127.0.0.1:8313) to create a ticket, or transfer a conversation from the [chat](http://127.0.0.1:8313/chat). The local app saves tickets and review history in H2 under `./data`. It has no authentication. Keep it on loopback.
 
-In the [inbox](http://127.0.0.1:8313), click **Suggest route** or set the category and priority yourself. The default rules match Chinese and English keywords. You can also start from **New ticket**.
+By default, routing uses English and Chinese keyword rules. The hosted demo uses sample tickets and keeps changes in your browser.
 
-[Spring Boot](https://docs.spring.io/spring-boot/3.5/system-requirements.html) saves messages and history in an H2 file under `./data` in the directory you launched it from. Keep this single-user app on loopback. It has no login or access controls, and reviewers enter their own names.
-
-## Ask a model to interpret a question
-
-With a model configured, open the [local chat](http://127.0.0.1:8313/chat) and ask “What did you collect from me?” If the rules don't recognize your wording, **Try model lookup** shows you the exact text first. Only **Send to configured model** shares that question. Use made-up details.
-
-The model can pick a [topic and a quote](docs/API.md#chat-topics). For a match on `TOTAL`, the page reads the balance from the local ledger. Switch from **Charged twice** to **Card hold** and try the same question again. Only the first charge counts toward the total in the second case.
+[![Ticket review](docs/inbox.png)](https://sensmon3.github.io/triage-desk/inbox.html)
 
 ## Model settings
 

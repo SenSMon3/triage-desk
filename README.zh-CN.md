@@ -1,49 +1,23 @@
 # Triage Desk
 
-客户只买了一份年费，卡上却有两笔 249 美元的记录。第二笔该退吗？
+Triage Desk 是一个用 Spring Boot 和 Vue 3 写的本地工单台。它会建议工单分类和优先级，并标出判断所依据的原话。审核人可以修改建议，保存后能查到每次调整。
 
-[试试客服对话](https://sensmon3.github.io/triage-desk/?lang=zh) · [看完整演示](https://sensmon3.github.io/triage-desk/?lang=zh&play=1) · [打开工单台](https://sensmon3.github.io/triage-desk/inbox.html?lang=zh) · [English](README.md)
-
-[![Pip 核对两笔扣款，客服查看退款规则和回复草稿。](docs/chat.zh-CN.png)](https://sensmon3.github.io/triage-desk/?lang=zh&play=1)
-
-[过了 5 个工作日](https://sensmon3.github.io/triage-desk/?lang=zh&followup=late)，林小禾还是没收到退款。点“查看交接单”，对比她说的时间和账单记录。再点“在工单台复核”，打开 #1049。高亮的那句话就是分流依据。
-
-开一段新对话，先说“取消退款”，再说“不要取消了”。审批会继续暂停。打开交接单，能看到客户前后两次说法，账务组得先问清楚第二笔到底退不退。已经提交的申请能否撤销，也要由账务组核实。
-
-再切到[预授权](https://sensmon3.github.io/triage-desk/?lang=zh&case=hold)或[已退款](https://sensmon3.github.io/triage-desk/?lang=zh&case=returned)。客户问的还是同一句话，处理方式却变了。
-
-[对话演示](web/chat)用的是虚构订单和[本地规则](web/chat/chat-engine.cjs)。网页版只把场景和天数带到示例工单台，聊天原文留在本页。点“看完整演示”时，页面会把人工确认这一步也演给你看。整个过程不会给客户发消息或真的退款。
-
-回复写到一半，退款期限变了。[看看工单台能不能拦住旧回复](https://sensmon3.github.io/demos/refund/?lang=zh)。
-
-## 复核工单
-
-[工单台](https://sensmon3.github.io/triage-desk/inbox.html?lang=zh)把客户原话和分流建议放在一起。在[工单 #1048](docs/inbox.zh-CN.png) 里，把“高”改成“普通”，点“保存修改”，再展开操作记录里的“已调整分流”，就能看到修改前后的优先级。
-
-再点开 **#1044**。原文里找不到建议引用的那句话，所以这次分流失败了。刷新页面即可还原[示例工单](web/src/samples.ts)。
-
-[HTTP 接口](docs/API.md)
+[English](README.md) · [工单台](https://sensmon3.github.io/triage-desk/inbox.html?lang=zh) · [客服对话](https://sensmon3.github.io/triage-desk/?lang=zh) · [HTTP 接口](docs/API.md)
 
 ## 本地运行
 
-需要 Java 21 和 Maven 3.9。仓库里有编译好的 [Vue 3](https://vuejs.org/guide/typescript/overview.html) 页面，可以直接打包。
+需要 Java 21 和 Maven 3.9。JAR 包里已经包含编译好的 Vue 页面。
 
 ```sh
 mvn clean package
 java -jar target/triage-desk.jar
 ```
 
-打开[本机客服对话](http://127.0.0.1:8313/chat?lang=zh&followup=late)，点“查看交接单”→“保存到本机工单台”。服务端用[交接模板](web/chat/handoff.json)生成摘要。[回执和工单一起保存](docs/API.md#chat-handoffs)。如果保存时断网，留在原弹窗重试即可，不会重复建单。
+可以在[工单台](http://127.0.0.1:8313/?lang=zh)直接建单，也可以把[客服对话](http://127.0.0.1:8313/chat?lang=zh)转成工单。工单和审核记录保存在 `./data` 下的 H2 数据库里。程序没有登录和权限控制，只适合在本机使用。
 
-在[工单台](http://127.0.0.1:8313/?lang=zh)点“生成分流建议”，也可以手动选分类和优先级。默认规则能匹配中英文关键词。想换条消息试试，点“新建工单”。
+默认按中英文关键词分流。在线演示使用示例工单，修改只保留在浏览器中。
 
-[Spring Boot](https://docs.spring.io/spring-boot/3.5/system-requirements.html) 用 H2 保存工单正文和历史，数据库文件在启动目录的 `./data` 下。这是单人使用的本地应用，复核人姓名由本人填写。没有登录和权限控制，请只在本机监听。
-
-## 让模型试着理解追问
-
-配好模型后，打开[本机客服对话](http://127.0.0.1:8313/chat?lang=zh)，问一句“这回我到底花了几美元？”本地规则没听懂时，点“试试模型识别”，先核对原话。只有再点“发给已配置的模型”，这句话才会发出去。请用虚构信息测试。
-
-模型只能选[问题类型并引用原话](docs/API.md#chat-topics)。比如它选了 `TOTAL`，页面就从本地账单读取实付金额。切到“预授权”再问一遍，这次只有第一笔计入实付。
+[![工单审核](docs/inbox.png)](https://sensmon3.github.io/triage-desk/inbox.html?lang=zh)
 
 ## 模型配置
 
