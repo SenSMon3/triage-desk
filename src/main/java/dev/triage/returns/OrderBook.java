@@ -27,20 +27,22 @@ class OrderBook {
     }
 
     Order register(Registration input) {
-        var order = input.order();
-        var item = text(order.item(), false);
         var hash = access.buyerHash(input.buyerToken());
+        return ledger.once(input.requestId(), "staff/register", input, () -> insert(input.order(), hash),
+            id -> issued(id, hash));
+    }
+
+    String insert(Order order, String hash) {
+        var item = text(order.item(), false);
         age(order, LocalDate.now(clock));
-        return ledger.once(input.requestId(), "staff/register", input, () -> {
-            reserveCode(hash);
-            sql.sql("""
-                INSERT INTO return_orders
-                    (order_id, item, amount_minor, currency, delivered_on, returnable, buyer_hash)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
-                """).params(order.orderId(), item, order.amountMinor(), order.currency(),
-                    LocalDate.parse(order.deliveredOn()), order.returnable(), hash).update();
-            return order.orderId();
-        }, id -> issued(id, hash));
+        reserveCode(hash);
+        sql.sql("""
+            INSERT INTO return_orders
+                (order_id, item, amount_minor, currency, delivered_on, returnable, buyer_hash)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+            """).params(order.orderId(), item, order.amountMinor(), order.currency(),
+                LocalDate.parse(order.deliveredOn()), order.returnable(), hash).update();
+        return order.orderId();
     }
 
     Order rotate(String orderId, Rotation input) {
@@ -56,7 +58,7 @@ class OrderBook {
 
     // A lost response can be retried after another operator rotated the code.
     // The receipt alone no longer proves that the submitted code is usable.
-    private Order issued(String id, String hash) {
+    Order issued(String id, String hash) {
         return sql.sql("SELECT * FROM return_orders WHERE order_id = ? AND buyer_hash = ? FOR UPDATE")
             .params(id, hash).query((row, i) -> read(row)).optional()
             .orElseThrow(() -> new ReturnProblem(409, "CODE_RETIRED",

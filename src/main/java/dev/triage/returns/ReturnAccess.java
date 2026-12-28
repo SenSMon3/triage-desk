@@ -11,6 +11,7 @@ import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
 import java.util.HexFormat;
 import java.util.regex.Pattern;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -30,9 +31,16 @@ public class ReturnAccess implements WebMvcConfigurer, HandlerInterceptor {
     private static final Pattern TOKEN = Pattern.compile("[A-Za-z0-9_-]{32,240}");
     private final String staff;
     private final String worker;
+    private final String store;
 
+    ReturnAccess(String staffToken, String workerToken) {
+        this(staffToken, workerToken, "");
+    }
+
+    @Autowired
     public ReturnAccess(@Value("${aftercare.staff-token:}") String staffToken,
-                        @Value("${aftercare.worker-token:}") String workerToken) {
+                        @Value("${aftercare.worker-token:}") String workerToken,
+                        @Value("${aftercare.store-token:}") String storeToken) {
         if (staffToken.isEmpty() && workerToken.isEmpty()) {
             staff = worker = null;
         } else {
@@ -44,6 +52,11 @@ public class ReturnAccess implements WebMvcConfigurer, HandlerInterceptor {
             staff = digest(staffToken);
             worker = digest(workerToken);
         }
+        if (!storeToken.isEmpty() && (!enabled() || !TOKEN.matcher(storeToken).matches()
+                || storeToken.equals(staffToken) || storeToken.equals(workerToken))) {
+            throw new IllegalStateException("Use a separate AFTERCARE_STORE_TOKEN with the desk enabled.");
+        }
+        store = storeToken.isEmpty() ? null : digest(storeToken);
     }
 
     public boolean enabled() { return staff != null; }
@@ -103,7 +116,9 @@ public class ReturnAccess implements WebMvcConfigurer, HandlerInterceptor {
         return digest(token);
     }
 
-    private boolean reserved(String hash) { return matches(hash, staff) || matches(hash, worker); }
+    private boolean reserved(String hash) {
+        return matches(hash, staff) || matches(hash, worker) || matches(hash, store);
+    }
 
     static boolean matches(String a, String b) {
         return a != null && b != null && MessageDigest.isEqual(

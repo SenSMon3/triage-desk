@@ -12,6 +12,25 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 class ReturnsApiTest extends ReturnsFixture {
     @Test
+    void sandboxMustBeExplicitAndLoopbackOnly() throws Exception {
+        assertThat(read("/health", null, 200).has("store")).isFalse();
+        read("/store/orders", STAFF, 404);
+        write("/store/import", STAFF, request().put("buyerToken", BUYER).put("orderId", "PO-1"), 404);
+        write("/cases/" + id() + "/store", STAFF, action("REFUND", 3), 404);
+        for (String url : new String[] {"", "http://localhost:3000", "http://127.0.0.1:0",
+                "http://127.0.0.1:65536", "http://127.0.0.1:8000/path", "http://127.0.0.1:3000@outside",
+                "https://example.invalid", "http://127.0.0.1:3000?t=bad"}) {
+            assertThatThrownBy(() -> new StoreClient(url, id(), json, null, NOW))
+                .isInstanceOf(IllegalStateException.class);
+        }
+        assertThatThrownBy(() -> new StoreClient("http://127.0.0.1:3000", "", json, null, NOW))
+            .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> new ReturnAccess(STAFF, WORKER, STAFF)).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> new ReturnAccess(STAFF, WORKER, WORKER)).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> new ReturnAccess("", "", id())).isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
     void requiresDistinctKeysAndProtectsLegacyEndpointsWhileEnabled() throws Exception {
         assertThat(new ReturnAccess("", "").enabled()).isFalse();
         assertThatThrownBy(() -> new ReturnAccess(STAFF, "")).isInstanceOf(IllegalStateException.class);

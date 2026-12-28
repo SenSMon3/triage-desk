@@ -5,15 +5,22 @@ import java.nio.ByteBuffer;
 import java.util.List;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.Flow.Subscription;
+import java.util.function.Supplier;
 
 /** Enforce the same ceiling on chunked and fixed-length responses. */
-final class LimitedBody implements HttpResponse.BodySubscriber<byte[]> {
+public final class LimitedBody implements HttpResponse.BodySubscriber<byte[]> {
     private final HttpResponse.BodySubscriber<byte[]> delegate = HttpResponse.BodySubscribers.ofByteArray();
     private Subscription subscription;
     private int remaining;
+    private final Supplier<? extends RuntimeException> overflow;
 
     LimitedBody(int limit) {
+        this(limit, () -> new Suggester.Failure(Suggester.Problem.TOO_LARGE));
+    }
+
+    public LimitedBody(int limit, Supplier<? extends RuntimeException> overflow) {
         remaining = limit;
+        this.overflow = overflow;
     }
 
     @Override public CompletionStage<byte[]> getBody() {
@@ -29,7 +36,7 @@ final class LimitedBody implements HttpResponse.BodySubscriber<byte[]> {
         for (var buffer : buffers) {
             if (buffer.remaining() > remaining) {
                 subscription.cancel();
-                delegate.onError(new Suggester.Failure(Suggester.Problem.TOO_LARGE));
+                delegate.onError(overflow.get());
                 return;
             }
             remaining -= buffer.remaining();

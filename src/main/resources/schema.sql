@@ -117,3 +117,21 @@ CREATE TABLE IF NOT EXISTS return_requests (
     signature CHAR(64) NOT NULL,
     resource_id VARCHAR(64)
 );
+
+-- The link survives a restart without the sandbox. Such orders can never
+-- fall back to manual receipt entry, even when the shop is offline.
+CREATE TABLE IF NOT EXISTS return_store_orders (
+    order_id VARCHAR(64) PRIMARY KEY REFERENCES return_orders(order_id),
+    payment_id VARCHAR(64) NOT NULL UNIQUE,
+    outbound_number VARCHAR(64) NOT NULL,
+    label_carrier VARCHAR(80) NOT NULL,
+    label_number VARCHAR(64) NOT NULL,
+    tracking_state VARCHAR(16) NOT NULL DEFAULT 'LABEL_CREATED'
+        CHECK (tracking_state IN ('LABEL_CREATED', 'IN_TRANSIT', 'DELIVERED')),
+    operation_id UUID UNIQUE REFERENCES return_requests(request_id),
+    refund_state VARCHAR(10) NOT NULL DEFAULT 'NONE'
+        CHECK (refund_state IN ('NONE', 'UNKNOWN', 'PENDING', 'DECLINED', 'SETTLED')),
+    UNIQUE (label_carrier, label_number),
+    CHECK ((refund_state = 'NONE') = (operation_id IS NULL)),
+    CHECK (refund_state = 'NONE' OR tracking_state = 'DELIVERED')
+);

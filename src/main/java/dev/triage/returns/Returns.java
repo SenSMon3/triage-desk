@@ -1,5 +1,6 @@
 package dev.triage.returns;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -55,8 +56,10 @@ final class Returns {
                            @NotNull @Size(min = 1, max = 120) String reference) {}
     record CaseView(String id, Order order, int version, Status status, Reason reason, String detail,
                     String lang, int ageDays, Instant createdAt, Instant updatedAt, Assessment assessment,
-                    Tracking tracking, Refund refund, List<Event> events) {}
-    record Mine(Order order, @JsonProperty("case") CaseView latest) {}
+                    Tracking tracking, Refund refund, List<Event> events,
+                    @JsonInclude(JsonInclude.Include.NON_NULL) Store.Parcel store) {}
+    record Mine(Order order, @JsonProperty("case") CaseView latest,
+                @JsonInclude(JsonInclude.Include.NON_NULL) Store.Parcel store) {}
 
     record Policy(@NotNull @Size(min = 1, max = 240) String path,
                   @NotNull @Min(1) @Max(1_000_000) Integer line,

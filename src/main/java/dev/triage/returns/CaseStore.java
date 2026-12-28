@@ -18,8 +18,10 @@ import static dev.triage.returns.Returns.*;
 @Component
 class CaseStore {
     private static final String WITH_ORDER = """
-        SELECT c.*, o.item, o.amount_minor, o.currency, o.delivered_on, o.returnable
+        SELECT c.*, o.item, o.amount_minor, o.currency, o.delivered_on, o.returnable,
+               s.label_carrier, s.label_number, s.outbound_number, s.tracking_state, s.refund_state
         FROM return_cases c JOIN return_orders o ON o.order_id = c.order_id
+        LEFT JOIN return_store_orders s ON s.order_id = c.order_id
         """;
 
     private final JdbcClient sql;
@@ -91,7 +93,8 @@ class CaseStore {
         return sql.sql("""
             SELECT c.case_id, c.order_id, o.amount_minor, o.currency
             FROM return_cases c JOIN return_orders o ON o.order_id = c.order_id
-            WHERE c.status = 'RECEIVED'
+            WHERE c.status = 'RECEIVED' AND NOT EXISTS (
+                SELECT 1 FROM return_store_orders s WHERE s.order_id = c.order_id)
             ORDER BY c.updated_at, c.sequence_id LIMIT 20001
             """).query((row, n) -> new Pending(row.getString("case_id"), row.getString("order_id"),
                 row.getInt("amount_minor"), row.getString("currency"))).list();
@@ -103,6 +106,7 @@ class CaseStore {
             SELECT COUNT(*)
             FROM return_cases c JOIN return_orders o ON o.order_id = c.order_id
             WHERE c.case_id = ? AND c.order_id = ? AND o.amount_minor = ? AND o.currency = ?
+              AND NOT EXISTS (SELECT 1 FROM return_store_orders s WHERE s.order_id = c.order_id)
               AND ((c.status = 'RECEIVED' AND NOT EXISTS (
                         SELECT 1 FROM return_cases WHERE refund_reference = ?))
                 OR (c.status = 'REFUNDED' AND c.refund_reference = ?))
@@ -123,7 +127,8 @@ class CaseStore {
                 Status.valueOf(row.getString("status")), Reason.valueOf(row.getString("reason")),
                 row.getString("detail"), row.getString("lang"), row.getInt("age_days"),
                 instant(row, "created_at"), instant(row, "updated_at"),
-                staff ? ledger.assessment(row.getString("assessment")) : null, tracking, refund, new ArrayList<>());
+                staff ? ledger.assessment(row.getString("assessment")) : null, tracking, refund, new ArrayList<>(),
+                Store.parcel(row, tracking != null));
         }).list();
         if (cases.isEmpty()) return cases;
 
@@ -143,7 +148,9 @@ class CaseStore {
         return cases;
     }
 
-    record Locked(String id, String orderId, int version, Status status) {
+    record Locked(String id, String orderId, int version, Status status, String lang) {
+        String message(String en, String zh) { return lang.equals("zh") ? zh : en; }
+
         void expect(int supplied) {
             if (version != supplied) throw ReturnProblem.conflict();
         }
@@ -155,7 +162,7 @@ class CaseStore {
 
     static Locked locked(ResultSet row) throws SQLException {
         return new Locked(row.getString("case_id"), row.getString("order_id"), row.getInt("version"),
-            Status.valueOf(row.getString("status")));
+            Status.valueOf(row.getString("status")), row.getString("lang"));
     }
 
     Locked lock(String id, String owner) {

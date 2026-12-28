@@ -26,6 +26,15 @@ class RequestLedger {
     private record Receipt(String signature, String id) {}
 
     <T> T once(String requestId, String scope, Object body, Supplier<String> change, Function<String, T> load) {
+        return submit(requestId, scope, body, change, load).value();
+    }
+
+    // A caller may dispatch a reserved operation only after the first commit.
+    // A replay always reads the current resource and never repeats the dispatch.
+    record Submission<T>(T value, boolean applied) {}
+
+    <T> Submission<T> submit(String requestId, String scope, Object body, Supplier<String> change,
+                             Function<String, T> load) {
         var key = UUID.fromString(requestId);
         var signature = ReturnAccess.digest(scope + "\n" + encode(body));
         try {
@@ -35,7 +44,7 @@ class RequestLedger {
                 var id = change.get();
                 sql.sql("UPDATE return_requests SET resource_id = ? WHERE request_id = ?")
                     .params(id, key).update();
-                return load.apply(id);
+                return new Submission<>(load.apply(id), true);
             });
         } catch (DuplicateKeyException duplicate) {
             // The competing writer has committed or a domain key (order, code,
@@ -48,7 +57,7 @@ class RequestLedger {
                 if (!ReturnAccess.matches(receipt.signature(), signature)) {
                     throw new ReturnProblem(409, "REQUEST_REUSED", "Use a new request ID for a different action.");
                 }
-                return load.apply(receipt.id());
+                return new Submission<>(load.apply(receipt.id()), false);
             });
         }
     }

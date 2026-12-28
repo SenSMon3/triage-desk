@@ -1,12 +1,12 @@
 # Returns API
 
-A return belongs to one delivered order. The desk records the full amount in the order currency. Once the seller has issued a refund through their payment provider, staff can attach its receipt. No endpoint initiates a payment.
+A return belongs to one delivered order. For regular orders, the seller refunds through the payment provider and records the receipt here. [Vendure test orders](#vendure-test-orders) use a separate return label and a sandbox payment handler. The desk cannot move real funds.
 
 All paths below use the `/api/returns` prefix. Send JSON with `Content-Type: application/json`. Successful calls return HTTP 200. Each request body is limited to 32 KiB. Field lengths count UTF-16 code units.
 
 ## Access
 
-`GET /health` returns `{"enabled":true}` or `{"enabled":false}` without a credential. For every other call, send `Authorization: Bearer <token>`. Keep tokens out of URLs, analytics and logs. Use HTTPS when serving customers.
+`GET /health` returns `{"enabled":true}` or `{"enabled":false}` without a credential. The sandbox adds `"store":true` when configured. This flag describes configuration, not the state of a refund. For every other call, send `Authorization: Bearer <token>`. Keep tokens out of URLs, analytics and logs. Use HTTPS when serving customers.
 
 | Caller | Credential | Scope |
 | --- | --- | --- |
@@ -101,6 +101,44 @@ After paying through your provider, record their unique, buyer-safe receipt refe
 }
 ~~~
 
+## Vendure test orders
+
+These routes require the staff credential and a configured local shop. For a direct Java launch, set `AFTERCARE_STORE_URL` to the adapter's `http://127.0.0.1:<port>` and `AFTERCARE_STORE_TOKEN` to a distinct random 32–240 character URL-safe secret. Keep the token separate from the Vendure admin login. The adapter and the desk communicate over loopback. The browser only calls the desk.
+
+1. `GET /store/orders` lists paid, delivered orders available for import and orders already linked to this shop. Each row has the six order fields plus `outboundNumber`, `carrier`, `number` and `imported`. The last two tracking numbers serve different trips. The outbound number is for the original delivery. The buyer uses `number` for the return.
+2. `POST /store/import` takes `requestId`, `orderId` and a fresh `buyerToken`. It rereads the sale, binds the payment and return label, and returns the order. Amount and currency come from the shop. Save the buyer code privately before posting so a lost response can be retried.
+3. Use the usual application and approval endpoints. `GET /mine` and the case now have a `store` object with `outboundNumber`, `carrier`, `number`, `trackingState` and `refundState`. The buyer's `SHIP` action must match this return label.
+4. Use `POST /cases/{id}/store` for each row below. Send a fresh UUID in `requestId`, the latest case `version` and the `action`. The response is the updated case. Read its version after every request. A refund can add two events.
+
+| Action | When | Result |
+| --- | --- | --- |
+| `SCAN` | Shipped | Simulate the next carrier scan. The label goes from `LABEL_CREATED` to `IN_TRANSIT` to `DELIVERED`. |
+| `SYNC` | Shipped | Read the existing carrier status without advancing it. |
+| `REFUND` | Received, `NONE` or `DECLINED` | Ask Vendure to refund the original payment in full. |
+| `CHECK_REFUND` | Received, `UNKNOWN` or `PENDING` | Query the existing operation. This action never submits a refund. |
+| `CLOSE_MISSING` | Received, `UNKNOWN` | Ask the shop to block an unreceived request permanently. If it already exists, return its actual state instead. |
+
+Carrier delivery leaves the case at `SHIPPED`. Staff must inspect the parcel and use `RECEIVE` on the ordinary actions endpoint before requesting a refund. The manual receipt action and CSV settlement routes exclude linked orders, including when the adapter is offline.
+
+To test a lost response after inspection, replace the version and UUID in this request.
+
+~~~json
+{
+  "requestId": "1d73dbdb-90dc-4975-a78b-cab6df16a875",
+  "version": 6,
+  "action": "REFUND",
+  "scenario": "LOST"
+}
+~~~
+
+Only `REFUND` accepts a scenario. `NORMAL` is the default. `DECLINE` refuses the request before settlement and permits a new, deliberate request. `LOST` commits the test refund and withholds the response. The case remains `RECEIVED` with `refundState: UNKNOWN`. Use `CHECK_REFUND` with a fresh request ID and the returned version, even after restarting the desk.
+
+The fourth scenario, `UNSENT`, stops after the desk saves its intent but before sending it. A lookup can't find this payment request. Use `CLOSE_MISSING` to ask the shop to reserve its original ID as declined. A later copy of that request can no longer settle. Only a verified decline allows a new request. A refund already recorded at the shop stays settled.
+
+HTTP 200 alone doesn't indicate settlement. Look for `REFUNDED`, `store.refundState: SETTLED` and the matching `refund.reference`. A missing lookup, a timeout or a mismatched receipt is insufficient. Leave the case open until the shop confirms the order, payment, currency, total and reference. If the shop is offline, restore it and check both ledgers before intervening.
+
+See the [store API tests](../src/test/java/dev/triage/returns/StoreApiTest.java) for racing staff requests and invalid replies.
+
 ## Reconcile a batch of refunds
 
 Use staff access for both requests. `GET /settlements/pending` takes one snapshot of cases in `RECEIVED`, oldest receipt of goods first. Each row contains only `caseId`, `orderId`, `amountMinor` and `currency`. If the response contains 20,001 rows, the export exceeds the 20,000-row limit. Stop and reduce the queue before exporting again.
@@ -156,6 +194,6 @@ If the response to an order, application or action is lost, resend the same body
 
 A worker can retry a lost completion response with the same lease and assessment. An expired or replaced lease cannot change a case. Cancellation and human takeover invalidate pending work.
 
-Error responses contain `message` and `code`. HTTP 400 indicates bad data, 401 invalid credentials, 404 a missing resource or disabled service, 409 a conflict, 413 an oversized body and 415 an unsupported content type. If the database is unavailable, retry the request with the original UUID after service recovers.
+Error responses contain `message` and `code`. HTTP 400 indicates bad data, 401 invalid credentials, 404 a missing resource or disabled service, 409 a conflict, 413 an oversized body and 415 an unsupported content type. The store routes use 502 for inconsistent platform data and 503 when a response is unavailable. If the database is unavailable, retry the request with the original UUID after service recovers.
 
 [API tests](../src/test/java/dev/triage/returns/ReturnsApiTest.java) · [Concurrent updates](../src/test/java/dev/triage/returns/ReturnsRaceTest.java) · [Lease recovery](../src/test/java/dev/triage/returns/ScreeningQueueTest.java)

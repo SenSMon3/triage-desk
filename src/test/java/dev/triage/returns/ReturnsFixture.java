@@ -59,7 +59,7 @@ abstract class ReturnsFixture {
 
     @BeforeEach
     void cleanOnlyTheTestDatabase() {
-        for (String table : new String[]{"return_requests", "return_events", "return_cases",
+        for (String table : new String[]{"return_store_orders", "return_requests", "return_events", "return_cases",
                 "return_orders", "return_codes"}) {
             sql.sql("DELETE FROM " + table).update();
         }

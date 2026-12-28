@@ -17,19 +17,37 @@ class ReturnsController {
     private final CaseStore cases;
     private final ReturnWorkflow workflow;
     private final ScreeningQueue queue;
+    private final StoreWorkflow store;
 
     ReturnsController(ReturnAccess access, OrderBook orders, CaseStore cases,
-                      ReturnWorkflow workflow, ScreeningQueue queue) {
+                      ReturnWorkflow workflow, ScreeningQueue queue, StoreWorkflow store) {
         this.access = access;
         this.orders = orders;
         this.cases = cases;
         this.workflow = workflow;
         this.queue = queue;
+        this.store = store;
     }
 
     @Requires(PUBLIC)
     @GetMapping("/health")
-    Map<String, Boolean> health() { return Map.of("enabled", access.enabled()); }
+    Map<String, Boolean> health() {
+        return store.enabled() ? Map.of("enabled", true, "store", true) : Map.of("enabled", access.enabled());
+    }
+
+    @Requires(STAFF)
+    @GetMapping("/store/orders")
+    List<Store.Listing> storeOrders() { return store.list(); }
+
+    @Requires(STAFF)
+    @PostMapping("/store/import")
+    Order importOrder(@RequestBody @Valid Store.Import input) { return store.importOrder(input); }
+
+    @Requires(STAFF)
+    @PostMapping("/cases/{id}/store")
+    CaseView storeAction(@PathVariable String id, @RequestBody @Valid Store.Command input) {
+        return store.act(id, input);
+    }
 
     @Requires(STAFF)
     @PostMapping("/orders")

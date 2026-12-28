@@ -13,16 +13,63 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 
 import static dev.triage.returns.Returns.*;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class ReturnsRestartTest {
     private static String id() { return UUID.randomUUID().toString(); }
 
     private ConfigurableApplicationContext open(Path dir, String staff, String worker) {
+        return open(dir, staff, worker, null);
+    }
+
+    private ConfigurableApplicationContext open(Path dir, String staff, String worker, StoreFixture store) {
         return new SpringApplicationBuilder(dev.triage.DeskApplication.class)
             .web(WebApplicationType.NONE).profiles("test")
             .run("--spring.datasource.url=jdbc:h2:file:" + dir.resolve("shop").toAbsolutePath() + ";WRITE_DELAY=0",
                 "--spring.main.banner-mode=off",
+                "--aftercare.store-url=" + (store == null ? "" : store.url()),
+                "--aftercare.store-token=" + (store == null ? "" : StoreFixture.TOKEN),
                 "--aftercare.staff-token=" + staff, "--aftercare.worker-token=" + worker);
+    }
+
+    @Test
+    void aLostRefundReplySurvivesRestartEvenWithTheAdapterRemoved(@TempDir Path dir) {
+        String staff = id(), worker = id(), buyer = id(), hash = ReturnAccess.digest(buyer);
+        var request = new Store.Command(id(), 6, Store.Action.REFUND, Store.Scenario.LOST);
+        try (var store = new StoreFixture()) {
+            String caseId;
+            try (var original = open(dir, staff, worker, store)) {
+                var adapter = original.getBean(StoreWorkflow.class);
+                adapter.importOrder(new Store.Import(id(), buyer, StoreFixture.ORDER));
+                var flow = original.getBean(ReturnWorkflow.class);
+                caseId = flow.apply(hash, new Application(id(), Reason.DAMAGED, "Torn strap", "en")).id();
+                flow.staffAction(caseId, new StaffCommand(id(), 0, StaffAction.TAKE_OVER, null, null, null));
+                flow.staffAction(caseId, new StaffCommand(id(), 1, StaffAction.APPROVE, "Use the label", null, null));
+                flow.buyerAction(hash, new BuyerCommand(id(), 2, caseId, BuyerAction.SHIP, "Post", "AA-40152", null));
+                adapter.act(caseId, new Store.Command(id(), 3, Store.Action.SCAN, null));
+                adapter.act(caseId, new Store.Command(id(), 4, Store.Action.SCAN, null));
+                flow.staffAction(caseId, new StaffCommand(id(), 5, StaffAction.RECEIVE, null, null, null));
+                assertThat(adapter.act(caseId, request).store().refundState()).isEqualTo(Store.RefundState.UNKNOWN);
+            }
+            try (var offline = open(dir, staff, worker)) {
+                var flow = offline.getBean(ReturnWorkflow.class);
+                assertThat(flow.mine(hash).store().refundState()).isEqualTo(Store.RefundState.UNKNOWN);
+                assertThat(offline.getBean(CaseStore.class).pending()).isEmpty();
+                var manual = new StaffCommand(id(), 7, StaffAction.RECORD_REFUND, null, "Manual", 7490);
+                assertThatThrownBy(() -> flow.staffAction(caseId, manual))
+                    .isInstanceOfSatisfying(ReturnProblem.class, ex -> assertThat(ex.code).isEqualTo("STORE_MANAGED"));
+            }
+            try (var resumed = open(dir, staff, worker, store)) {
+                var adapter = resumed.getBean(StoreWorkflow.class);
+                assertThat(adapter.act(caseId, request).store().refundState()).isEqualTo(Store.RefundState.UNKNOWN);
+                var paid = adapter.act(caseId, new Store.Command(id(), 7, Store.Action.CHECK_REFUND, null));
+                assertThat(paid.status()).isEqualTo(Status.REFUNDED);
+                assertThat(paid.refund().amountMinor()).isEqualTo(7490);
+                assertThat(paid.events()).hasSize(9);
+            }
+            assertThat(store.posts.get()).isOne();
+            assertThat(store.lookups.get()).isOne();
+        }
     }
 
     @Test

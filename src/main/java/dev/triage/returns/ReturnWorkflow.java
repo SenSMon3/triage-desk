@@ -13,17 +13,20 @@ class ReturnWorkflow {
     private final CaseStore cases;
     private final OrderBook orders;
     private final RequestLedger ledger;
+    private final StoreLinks links;
 
-    ReturnWorkflow(CaseStore cases, OrderBook orders, RequestLedger ledger) {
+    ReturnWorkflow(CaseStore cases, OrderBook orders, RequestLedger ledger, StoreLinks links) {
         this.cases = cases;
         this.orders = orders;
         this.ledger = ledger;
+        this.links = links;
     }
 
     @Transactional
     public Mine mine(String hash) {
         var order = orders.buyer(hash, true);
-        return new Mine(order, cases.latest(order.orderId()));
+        var latest = cases.latest(order.orderId());
+        return new Mine(order, latest, latest == null ? links.parcel(order.orderId()) : latest.store());
     }
 
     CaseView apply(String hash, Application input) {
@@ -61,6 +64,10 @@ class ReturnWorkflow {
                     current.expect(APPROVED);
                     require(input.note() == null, "Provide only the carrier and tracking number.");
                     var tracking = new Tracking(text(input.carrier(), false), text(input.number(), false));
+                    var label = links.parcel(order.orderId());
+                    if (label != null && !label.matches(tracking)) {
+                        throw new ReturnProblem(409, "TRACKING_MISMATCH", "Use the return label for this order.");
+                    }
                     cases.advance(current, SHIPPED, "", tracking, null);
                 }
             }
@@ -103,10 +110,17 @@ class ReturnWorkflow {
                 }
                 case RECEIVE -> {
                     current.expect(SHIPPED);
+                    var label = links.parcel(current.orderId());
+                    if (label != null && label.trackingState() != Store.TrackingState.DELIVERED) {
+                        throw new ReturnProblem(409, "NOT_DELIVERED", "Wait for the carrier's delivery scan.");
+                    }
                     cases.advance(current, RECEIVED, optionalNote(input.note()), null, null);
                 }
                 case RECORD_REFUND -> {
                     current.expect(RECEIVED);
+                    if (links.parcel(current.orderId()) != null) {
+                        throw new ReturnProblem(409, "STORE_MANAGED", "Verify this refund through the store.");
+                    }
                     var order = orders.get(current.orderId());
                     require(order.amountMinor().equals(input.amountMinor()), "Record the full order amount.");
                     cases.advance(current, REFUNDED, optionalNote(input.note()), null, text(input.reference(), false));
