@@ -15,7 +15,7 @@ import socket
 import subprocess
 import sys
 import time
-from contextlib import closing, contextmanager
+from contextlib import ExitStack, closing, contextmanager
 from pathlib import Path
 
 from merchant import OperatorError, Shop, import_orders, outstanding, private_file, reconcile, require
@@ -25,9 +25,10 @@ LOOPBACK = "127.0.0.1"
 MODEL = ("AFTERCARE_MODEL", "AFTERCARE_MODEL_URL", "AFTERCARE_MODEL_KEY")
 
 
-def load_home(home: Path, create=False):
+def load_home(home: Path, create=False, *, sandbox=False):
     """Create a private state directory once. Never silently replace missing keys."""
     config = home / "credentials.json"
+    mode = home / "sandbox-mode"
     if create and not config.exists():
         require(not home.exists() or not any(home.iterdir()),
                 "The data folder is not empty and has no credentials.json. Restore it or choose a new folder.")
@@ -40,11 +41,20 @@ def load_home(home: Path, create=False):
         # must stop before a new, empty shop can replace the missing one.
         with private_file(home / "first-start") as stream:
             stream.write("new store\n")
+        if sandbox:
+            with private_file(mode) as stream:
+                stream.write("vendure\n")
         with private_file(config) as stream:
             json.dump({key: secrets.token_urlsafe(36) for key in ("staff", "worker")}, stream)
             stream.flush()
             os.fsync(stream.fileno())
     require(config.is_file() and not config.is_symlink(), "Run 'python desk.py init' first.")
+    if sandbox:
+        require(mode.is_file() and not mode.is_symlink() and mode.read_text("utf-8") == "vendure\n",
+                "Use a separate, empty folder for --sandbox. This one belongs to a regular desk.")
+    else:
+        require(not mode.exists() and not (home / "vendure").exists(),
+                "This folder contains test orders. Use --sandbox or choose another folder.")
     if os.name == "posix":
         require(not config.stat().st_mode & 0o077, "Restrict credentials.json to its owner (chmod 600).")
     keys = json.loads(config.read_text("utf-8"))
@@ -64,36 +74,43 @@ def common_env():
     return {k: v for k, v in os.environ.items() if k.upper() in allowed}
 
 
-def worker_env(home, port, keys):
+def worker_env(home, port, keys, *, sandbox=False):
     env = common_env()
     env.update(AFTERCARE_DATA_DIR=str(home / "yard"), AFTERCARE_POLICY=str(home / "returns.md"),
                AFTERCARE_DESK_URL=f"http://{LOOPBACK}:{port}", AFTERCARE_WORKER_TOKEN=keys["worker"])
-    env.update({k: os.environ[k] for k in MODEL if os.environ.get(k)})
+    if not sandbox:
+        env.update({k: os.environ[k] for k in MODEL if os.environ.get(k)})
     require(env.get("AFTERCARE_MODEL_KEY") not in set(keys.values()), "Use separate model credentials.")
     return env
 
 
-def ready(port):
+def ready(port, *, sandbox=False):
     try:
         with closing(http.client.HTTPConnection(LOOPBACK, port, timeout=1)) as conn:
             conn.request("GET", "/api/returns/health")
             with conn.getresponse() as res:
-                return res.status == 200 and json.loads(res.read(1024)).get("enabled") is True
+                data = json.loads(res.read(1024))
+                return res.status == 200 and data.get("enabled") is True and data.get("store", False) is sandbox
     except (OSError, ValueError, AttributeError, http.client.HTTPException):
         return False
 
 
 def stop_child(proc):
-    if proc.poll() is not None:
+    try:
+        if proc.stdin:
+            proc.stdin.close()
+        proc.wait(8)
         return
+    except subprocess.TimeoutExpired:
+        pass
     try:
         proc.terminate()
-        proc.wait(12)
+        proc.wait(4)
     except ProcessLookupError:
         pass
     except subprocess.TimeoutExpired:
         proc.kill()
-        proc.wait(10)
+        proc.wait(5)
 
 
 @contextmanager
@@ -121,7 +138,7 @@ def request_stop(home):
     with desk_lock(home) as free:
         require(not free, "The launcher is not running for this folder.")
         (home / "stop.request").touch(mode=0o600, exist_ok=True)
-    deadline = time.monotonic() + 40
+    deadline = time.monotonic() + 55
     while time.monotonic() < deadline:
         with desk_lock(home) as free:
             if free:
@@ -131,7 +148,7 @@ def request_stop(home):
     raise OperatorError("Timed out waiting for shutdown. Check the launcher.")
 
 
-def serve(home, port, keys, manual):
+def serve(home, port, keys, manual, *, sandbox=False):
     stop_file = home / "stop.request"
     stop_file.unlink(missing_ok=True)
     marker = home / "first-start"
@@ -145,12 +162,14 @@ def serve(home, port, keys, manual):
     require(java, "Java 21 was not found on PATH.")
     require(jar.is_file(), "Use the built package, not the deploy source directory.")
     api_env = common_env()
-    api_env.update(AFTERCARE_STAFF_TOKEN=keys["staff"], AFTERCARE_WORKER_TOKEN=keys["worker"])
+    api_env.update(AFTERCARE_STAFF_TOKEN=keys["staff"], AFTERCARE_WORKER_TOKEN=keys["worker"],
+                   AFTERCARE_WATCH_LAUNCHER="1")
     worker = [sys.executable, "-I", "-S", "-B", "-X", "utf8", str(ROOT / "worker.py")]
     if not manual:
-        agent_env = worker_env(home, port, keys)
+        agent_env = worker_env(home, port, keys, sandbox=sandbox)
         status = subprocess.run([*worker, "--check"], cwd=home, env=agent_env, timeout=20)
         require(status.returncode == 0, "Check the policy and model settings, or use 'serve --manual'.")
+        agent_env["AFTERCARE_WATCH_LAUNCHER"] = "1"
     with socket.socket() as probe:
         try:
             probe.bind((LOOPBACK, port))
@@ -161,7 +180,6 @@ def serve(home, port, keys, manual):
                 "--spring.main.banner-mode=off", "--logging.level.root=WARN"]
     if not new_shop:
         java_cmd.append("--spring.datasource.url=jdbc:h2:file:./data/desk;WRITE_DELAY=0;IFEXISTS=TRUE")
-    processes = []
     stopping = False
 
     def shutdown(_signum, _frame):
@@ -170,14 +188,21 @@ def serve(home, port, keys, manual):
 
     signal.signal(signal.SIGTERM, shutdown)
     signal.signal(signal.SIGINT, shutdown)
-    try:
-        api = subprocess.Popen(java_cmd, env=api_env, cwd=home)
-        processes.append(api)
+    with ExitStack() as stack:
+        shop = None
+        if sandbox:
+            import store
+            shop, shop_env = stack.enter_context(
+                store.sandbox(home, port, common_env(), lambda: stopping or stop_file.exists()))
+            api_env.update(shop_env)
+        api = subprocess.Popen(java_cmd, env=api_env, cwd=home, stdin=subprocess.PIPE)
+        stack.callback(stop_child, api)
         deadline = time.monotonic() + 75
         while not stopping and not stop_file.exists():
             require(api.poll() is None, "Triage Desk stopped during startup. Check Java 21 and the data folder.")
+            require(shop is None or shop.poll() is None, "Vendure stopped during startup.")
             require(time.monotonic() < deadline, "Timed out waiting for the returns service.")
-            if ready(port):
+            if ready(port, sandbox=sandbox):
                 break
             time.sleep(0.2)
         if stopping or stop_file.exists():
@@ -188,14 +213,20 @@ def serve(home, port, keys, manual):
         restarts = 0
         retry_at = 0
         if not manual:
-            agent = subprocess.Popen(worker, env=agent_env, cwd=home)
-            processes.append(agent)
+            agent = subprocess.Popen(worker, env=agent_env, cwd=home, stdin=subprocess.PIPE)
+            stack.callback(stop_child, agent)
         print("Data folder:", home, flush=True)
         origin = f"http://{LOOPBACK}:{port}/returns/"
-        print("Buyer:", origin, "\nStaff:", origin + "?role=staff", flush=True)
+        if sandbox:
+            print("Vendure sandbox. Test orders and payments only.", flush=True)
+            print("Staff:", origin + "?view=shop&role=staff", "\nBuyer:", origin + "?view=shop&role=buyer", flush=True)
+        else:
+            print("Buyer:", origin, "\nStaff:", origin + "?role=staff", flush=True)
         print("Manual review only." if manual else "Signal Yard worker started.", flush=True)
         while not stopping and not stop_file.exists():
             require(api.poll() is None, "Triage Desk exited. Restart with the same data folder.")
+            require(shop is None or shop.poll() is None,
+                    "Vendure exited. Restart the sandbox and check pending refunds before continuing.")
             if agent is not None and agent.poll() is not None:
                 if restarts >= 3:
                     print("Signal Yard stopped. Staff can take over pending cases. Restart after checking the worker.",
@@ -210,29 +241,30 @@ def serve(home, port, keys, manual):
                     restarts += 1
                     retry_at = 0
                     try:
-                        agent = subprocess.Popen(worker, env=agent_env, cwd=home)
-                        processes.append(agent)
+                        agent = subprocess.Popen(worker, env=agent_env, cwd=home, stdin=subprocess.PIPE)
+                        stack.callback(stop_child, agent)
                     except OSError:
                         print("Unable to restart Signal Yard. Staff can take over pending cases.",
                               file=sys.stderr, flush=True)
                         agent = None
             time.sleep(0.25)
-    finally:
-        for child in reversed(processes):
-            stop_child(child)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--home", type=Path, default=Path(os.environ.get("AFTERCARE_HOME", "~/.triage-returns")),
-                        help="private data folder, default ~/.triage-returns")
+    parser.add_argument("--home", type=Path, help="private data folder, default ~/.triage-returns")
+    parser.add_argument("--sandbox", action="store_true",
+                        help="use a separate local Vendure test shop in ~/.triage-returns-sandbox")
     parser.add_argument("--port", type=int, default=8313, help="loopback port, default 8313")
     sub = parser.add_subparsers(dest="cmd", required=True)
     sub.add_parser("init", help="create credentials and a 14-day policy template")
     boot = sub.add_parser("serve", help="start the API and worker, initializing an empty folder if needed")
     boot.add_argument("--manual", action="store_true", help="keep requests open for staff takeover without Signal Yard")
     sub.add_parser("staff-code", help="print the staff sign-in secret on a private terminal")
-    sub.add_parser("stop", help="stop this folder's launcher and both services")
+    sub.add_parser("stop", help="stop this folder's launcher and its services")
+    sub.add_parser("audit", help="read the stopped Vendure store's orders and refund ledger (--sandbox only)")
+    checkout = sub.add_parser("order", help="place another test order in a stopped sandbox")
+    checkout.add_argument("item", choices=("tote", "cup", "pack"))
     sub.add_parser("health", help="check the local returns HTTP endpoint")
     incoming = sub.add_parser("import", help="register delivered orders, keeping the buyer codes private")
     incoming.add_argument("orders", type=Path)
@@ -250,20 +282,30 @@ def main():
     require(sys.version_info >= (3, 11), "Requires Python 3.11 or later.")
     require(1 <= args.port <= 65535, "Specify a port from 1 to 65535.")
     if args.cmd == "health":
-        require(ready(args.port), "The desk is not responding.")
+        require(ready(args.port, sandbox=args.sandbox), "The requested desk is not responding.")
         print("Returns API ready.")
         return
-    home = args.home.expanduser().resolve()
+    if args.sandbox:
+        require(args.cmd in {"init", "serve", "staff-code", "stop", "audit", "order"},
+                "The sandbox uses test orders from Vendure. Use a regular desk for CSV operations.")
+    else:
+        require(args.cmd not in {"audit", "order"}, "This command is for a stopped --sandbox shop.")
+    default = "~/.triage-returns-sandbox" if args.sandbox else os.environ.get("AFTERCARE_HOME", "~/.triage-returns")
+    home = (args.home or Path(default)).expanduser().resolve()
     require(not home.is_relative_to(ROOT), "Keep the data folder outside the installed package.")
-    keys = load_home(home, create=args.cmd in {"init", "serve"})
+    keys = load_home(home, create=args.cmd in {"init", "serve"}, sandbox=args.sandbox)
     if args.cmd == "staff-code":
         print(keys["staff"])
     elif args.cmd == "init":
         print("Data folder:", home)
-    elif args.cmd == "serve":
+    elif args.cmd in {"serve", "audit", "order"}:
         with desk_lock(home) as free:
             require(free, "Another launcher is already using this data folder.")
-            serve(home, args.port, keys, args.manual)
+            if args.cmd != "serve":
+                import store
+                store.offline(home, common_env(), getattr(args, "item", None))
+            else:
+                serve(home, args.port, keys, args.manual, sandbox=args.sandbox)
     elif args.cmd == "stop":
         request_stop(home)
     else:

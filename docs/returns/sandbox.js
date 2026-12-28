@@ -23,13 +23,15 @@ function assessment(entry) {
     issue = !order.returnable ? 'EXCLUDED' : eligible ? 'STANDARD' : 'LATE'
   }
   const [message, draft] = policy[lang][issue]
-  const prefix = lang === 'zh'
-    ? '申请时签收已满 ' + ageDays + ' 天，常规退货期 ' + days + ' 天。'
-    : 'Filed ' + ageDays + (ageDays === 1 ? ' day' : ' days') + ' after delivery. The return window is '
-      + days + (days === 1 ? ' day.' : ' days.') + ' '
+  const when = lang === 'zh'
+    ? (ageDays ? '申请时签收已满 ' + ageDays + ' 天' : '买家在签收当天提交了申请')
+    : (ageDays ? 'Filed ' + ageDays + (ageDays === 1 ? ' day' : ' days') + ' after delivery' : 'Filed on the day of delivery')
+  const prefix = lang === 'zh' ? when + '，常规退货期 ' + days + ' 天。'
+    : when + '. The return window is ' + days + (days === 1 ? ' day.' : ' days.') + ' '
   return {
     decision: issue === 'STANDARD' ? 'RECOMMEND_APPROVAL' : 'MANUAL_REVIEW',
-    summary: prefix + message, draft, eligible, windowDays: days, source: 'rules',
+    summary: ['MISSING_PARCEL', 'REFUND_TRACE'].includes(issue) ? message : prefix + message,
+    draft, eligible, windowDays: days, source: 'rules',
     policy: policy.citation,
   }
 }
@@ -43,9 +45,11 @@ export function createPracticeStore({ newId, newToken, problem }) {
   const history = new Map()
   const references = new Set()
   const pending = new Map()
+  const catalog = new Map()
+  const charges = new Map()
 
   function reset() {
-    for (const t of [orders, codes, tickets, history, references, pending]) t.clear()
+    for (const t of [orders, codes, tickets, history, references, pending, catalog, charges]) t.clear()
     samples.length = 0
     const data = [
       ['SO-1048', 'Field tote', 8400, 6, true],
@@ -58,6 +62,12 @@ export function createPracticeStore({ newId, newToken, problem }) {
       orders.set(orderId, order)
       codes.set(orderId, buyerToken)
       samples.push({ buyerToken, order, ageDays })
+    }
+    for (const [orderId, item, amountMinor] of [
+      ['V81022', 'Canvas bag', 8400], ['V81037', 'Ceramic cup', 3600], ['V81048', 'Daypack', 5800]
+    ]) {
+      catalog.set(orderId, { orderId, item, amountMinor, currency: 'USD', deliveredOn: dateAt(Date.now()),
+        returnable: true, carrier: 'Parcel Lane', number: 'RT-' + orderId, outboundNumber: 'OUT-' + orderId })
     }
   }
   reset()
@@ -76,6 +86,67 @@ export function createPracticeStore({ newId, newToken, problem }) {
   }
   function publicCase(entry) {
     return entry ? { ...entry, assessment: null } : null
+  }
+  function label(order) {
+    const row = catalog.get(order.orderId)
+    if (!row) return {}
+    const { carrier, number, outboundNumber } = row
+    return { store: { carrier, number, outboundNumber, trackingState: 'LABEL_CREATED', refundState: 'NONE' } }
+  }
+  // The payment ledger is separate from the desk. A lost response leaves an
+  // existing receipt which can only be recovered by looking up that operation.
+  function platform(entry, data) {
+    const { store, order } = entry
+    ensure(store && data.version === entry.version, 409)
+    const note = (en, zh) => entry.lang === 'zh' ? zh : en
+    if (data.action === 'SCAN' || data.action === 'SYNC') {
+      ensure(entry.status === 'SHIPPED', 409)
+      if (data.action === 'SYNC' || store.trackingState === 'DELIVERED') return entry
+      store.trackingState = store.trackingState === 'LABEL_CREATED' ? 'IN_TRANSIT' : 'DELIVERED'
+      transition(entry, 'SHIPPED', store.trackingState === 'DELIVERED'
+        ? note('The return reached the warehouse. Inspection is next.', '退件已送达仓库，等待验货。')
+        : note('The carrier collected the return.', '快递已揽收退件。'))
+      return entry
+    }
+    ensure(entry.status === 'RECEIVED', 409)
+    if (data.action === 'REFUND') {
+      ensure(['NONE', 'DECLINED'].includes(store.refundState) && !charges.has(order.orderId), 409)
+      const scenario = data.scenario ?? 'NORMAL'
+      ensure(['NORMAL', 'DECLINE', 'LOST', 'UNSENT'].includes(scenario))
+      transition(entry, 'RECEIVED', note('Full refund requested. Waiting for confirmation.', '已申请全额退款，等待平台确认。'))
+      if (scenario === 'UNSENT') {
+        store.refundState = 'UNKNOWN'
+        return entry
+      }
+      if (scenario === 'DECLINE') {
+        store.refundState = 'DECLINED'
+        transition(entry, 'RECEIVED', note('The store declined the refund. Staff will follow up.', '平台未受理这笔退款，客服会继续处理。'))
+        return entry
+      }
+      const reference = 'RF-' + newId().replaceAll('-', '')
+      references.add(reference)
+      charges.set(order.orderId, { reference, amountMinor: order.amountMinor, currency: order.currency })
+      if (scenario === 'LOST') {
+        store.refundState = 'UNKNOWN'
+        return entry
+      }
+    } else if (data.action === 'CLOSE_MISSING') {
+      ensure(store.refundState === 'UNKNOWN', 409)
+      if (!charges.has(order.orderId)) {
+        store.refundState = 'DECLINED'
+        transition(entry, 'RECEIVED', note('The store declined the refund. Staff will follow up.', '平台未受理这笔退款，客服会继续处理。'))
+        return entry
+      }
+    } else {
+      ensure(data.action === 'CHECK_REFUND' && ['UNKNOWN', 'PENDING'].includes(store.refundState), 409)
+      if (!charges.has(order.orderId)) return entry
+    }
+    const receipt = charges.get(order.orderId)
+    ensure(receipt && receipt.amountMinor === order.amountMinor && receipt.currency === order.currency, 409)
+    entry.refund = receipt
+    store.refundState = 'SETTLED'
+    transition(entry, 'REFUNDED', note('The store confirmed the refund.', '平台已确认退款。'))
+    return entry
   }
   function transition(entry, status, note = '') {
     const at = now()
@@ -109,6 +180,7 @@ export function createPracticeStore({ newId, newToken, problem }) {
         transition(entry, 'REVIEW', field(data.note, 1000))
       } else {
         ensure(data.action === 'SHIP' && entry.status === 'APPROVED', 409)
+        if (entry.store) ensure(data.carrier === entry.store.carrier && data.number === entry.store.number, 409)
         entry.tracking = { carrier: field(data.carrier, 80), number: field(data.number, 120) }
         transition(entry, 'SHIPPED')
       }
@@ -123,6 +195,8 @@ export function createPracticeStore({ newId, newToken, problem }) {
       RECORD_REFUND: ['RECEIVED', 'REFUNDED'],
     }[data.action]
     ensure(step && entry.status === step[0], 409)
+    if (entry.store && data.action === 'RECEIVE') ensure(entry.store.trackingState === 'DELIVERED', 409)
+    if (entry.store) ensure(data.action !== 'RECORD_REFUND', 409)
     if (data.action === 'ASK' && entry.events.filter(e => e.status === 'NEEDS_INFO').length >= 5) {
       throw problem(409, 'Question limit reached.', 'QUESTION_LIMIT')
     }
@@ -161,7 +235,8 @@ export function createPracticeStore({ newId, newToken, problem }) {
   function process(path, url, order, body) {
     if (order) {
       const latest = [...tickets.values()].reverse().find(x => x.order.orderId === order.orderId)
-      if (path === '/mine' && !body) return { order, case: publicCase(latest) }
+      if (path === '/mine' && !body) return { order, case: publicCase(latest),
+        ...(latest?.store ? { store: latest.store } : label(order)) }
       if (path === '/mine/actions' && body) return change(latest, body, true)
       ensure(path === '/mine/cases' && body)
       ensure(!latest || latest.status === 'CANCELLED', 409)
@@ -170,14 +245,25 @@ export function createPracticeStore({ newId, newToken, problem }) {
       const entry = {
         id: newId(), order, version: -1, status: '', reason: body.reason, detail: field(body.detail, 1200),
         lang: body.lang, ageDays: age(order), createdAt: now(), updatedAt: now(), assessment: null,
-        tracking: null, refund: null, events: [],
+        tracking: null, refund: null, events: [], ...label(order),
       }
       transition(entry, 'SCREENING')
       tickets.set(entry.id, entry)
       pending.set(entry.id, Date.now() + 2250)
       return publicCase(entry)
     }
-    if (path === '/orders' && body) return insert(body.order, body.buyerToken)
+    if (path === '/store/orders' && !body) {
+      return [...catalog.values()].map(row => ({ ...row, imported: orders.has(row.orderId) }))
+    }
+    if (path === '/store/import' && body) {
+      ensure(catalog.has(body.orderId), 404)
+      const { carrier, number, outboundNumber, ...order } = catalog.get(body.orderId)
+      return insert(order, body.buyerToken)
+    }
+    if (path === '/orders' && body) {
+      ensure(!catalog.has(body.order?.orderId), 409)
+      return insert(body.order, body.buyerToken)
+    }
     if (!body && ['/cases', '/orders'].includes(path)) {
       const q = (url.searchParams.get('q') || '').toLowerCase()
       const start = Number(url.searchParams.get('offset') || 0)
@@ -200,13 +286,14 @@ export function createPracticeStore({ newId, newToken, problem }) {
     }
     ensure(type === 'cases' && tickets.has(id), 404)
     if (!body) return tickets.get(id)
+    if (action === 'store') return platform(tickets.get(id), body)
     ensure(action === 'actions')
     return change(tickets.get(id), body, false)
   }
   async function call(route, token, body) {
     const url = new URL(route, 'https://example.invalid')
     const path = url.pathname
-    if (path === '/health') return { enabled: true }
+    if (path === '/health') return { enabled: true, store: true }
     const buyer = path === '/mine' || path.startsWith('/mine/')
     const order = buyer && orders.get([...codes.keys()].find(id => codes.get(id) === token))
     ensure(buyer ? order : token === staff, 401)

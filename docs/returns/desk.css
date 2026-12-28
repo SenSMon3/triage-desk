@@ -441,6 +441,13 @@ main > .feedback { margin-top: 15px; grid-column: 1 / -1 }
   .buyer-order .order-line .sub { font-size: 12px }
   .order-line .total { font-size: 16px; max-width: 43%; overflow-wrap: anywhere }
   .pair { font-size: 13px; gap: 8px }
+  .receipt .pair { display: grid; gap: 5px }
+  .receipt .pair strong {
+    font: 600 12px/1.5 ui-monospace, Consolas, monospace;
+    text-align: left;
+    word-break: break-all;
+    user-select: all;
+  }
   .product { width: 43px; height: 43px }
   .reasons span { min-height: 44px; font-size: 12px; padding: 6px 9px }
   .reasons .two { gap: 7px }

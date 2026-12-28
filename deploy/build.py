@@ -46,14 +46,35 @@ def include_yard(root, checkout, revision):
     (root / "signal-yard.rev").write_text(revision + "\n", encoding="ascii", newline="\n")
 
 
+def include_sandbox(root):
+    # Install the optional platform separately. Never bundle a shop database,
+    # user configuration or third-party node_modules from the build host.
+    src = PROJECT / "sandbox" / "vendure"
+    dst = root / "sandbox" / "vendure"
+    dst.mkdir(parents=True)
+    names = {"server.cjs", "audit.cjs", "order.cjs", "shop.cjs", "checkout.cjs", "returns.cjs",
+             "storage.cjs", "test.cjs", "package.json", "package-lock.json", "README.md"}
+    for name in sorted(names):
+        path = src / name
+        if not path.is_file() or path.is_symlink() or path.resolve().parent != src.resolve():
+            raise SystemExit("Missing or unexpected sandbox file: " + name)
+        shutil.copyfile(path, dst / name)
+
+
 def package(root, checkout, revision, jar):
     with ZipFile(jar) as archive:
-        for asset in ("index.html", "client.js", "app.js", "desk.css"):
-            if "BOOT-INF/classes/desk/returns/" + asset not in archive.namelist():
-                raise SystemExit("Rebuild the JAR from the current checkout. Returns UI is missing.")
+        for asset in sorted((PROJECT / "docs" / "returns").iterdir()):
+            if asset.suffix not in {".html", ".js", ".css", ".svg"}:
+                continue
+            path = "BOOT-INF/classes/desk/returns/" + asset.name
+            if path not in archive.namelist() or archive.read(path) != asset.read_bytes():
+                raise SystemExit("Rebuild the JAR. Outdated or missing returns asset: " + asset.name)
+        if "BOOT-INF/classes/dev/triage/returns/StoreWorkflow.class" not in archive.namelist():
+            raise SystemExit("Rebuild the JAR from this checkout. Store support is missing.")
     include_yard(root, checkout, revision)
     shutil.copyfile(jar, root / "lib" / "triage-desk.jar")
-    for name in ("desk.py", "merchant.py", "matching.py", "worker.py", "README.md", "README.zh-CN.md"):
+    include_sandbox(root)
+    for name in ("desk.py", "store.py", "merchant.py", "matching.py", "worker.py", "README.md", "README.zh-CN.md"):
         shutil.copyfile(HERE / name, root / name)
     legal = root / "licenses" / "triage-desk"
     legal.mkdir(parents=True)

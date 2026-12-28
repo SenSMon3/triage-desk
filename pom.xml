@@ -11,7 +11,7 @@
   </parent>
   <groupId>dev.triage</groupId>
   <artifactId>triage-desk</artifactId>
-  <version>0.2.0</version>
+  <version>0.3.0</version>
   <licenses>
     <license>
       <name>PolyForm Noncommercial License 1.0.0</name>

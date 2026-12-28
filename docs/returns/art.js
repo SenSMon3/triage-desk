@@ -61,7 +61,14 @@ const products = [
     <rect x="15" y="12" height="42" width="35" rx="3" fill="#fff5d7"/>
     <rect x="12" y="7" height="44" width="35" rx="4" fill="#28745c"/>
     <path d="M17 8v42" stroke="#9ac992" stroke-width="1.7"/><path d="M42 7v45" stroke="#133f34" stroke-width="3.5"/>
-    <path d="m23 22 4-7 4 7 4-7v10" fill="none" stroke="#fbd58a" stroke-width="2.2"/>`
+    <path d="m23 22 4-7 4 7 4-7v10" fill="none" stroke="#fbd58a" stroke-width="2.2"/>`,
+  `<rect x="25" y="5" width="12" height="10" rx="4" fill="none" stroke="#183e37" stroke-width="3"/>
+    <rect x="9" y="24" width="44" height="26" rx="5" fill="#205c52"/>
+    <rect x="13" y="10" width="36" height="46" rx="12" fill="#19796b"/>
+    <path d="M13 24q0-14 14-14h7q10 0 10 15H13" fill="#41a997"/>
+    <rect x="18" y="31" width="26" height="20" rx="5" fill="#64b9a2"/>
+    <path d="M17 21h25M20 37h22" stroke="#174e46" stroke-width="2"/>
+    <rect x="26" y="24" width="10" height="5" rx="1" fill="#feb75d"/>`
 ]
 
 export function product(index) {
@@ -161,5 +168,97 @@ export function illustration(status) {
       ? `<path class="route" d="M126 113Q260-10 404 98" fill="none" stroke="#f2e9ae" stroke-width="2" stroke-linecap="round" stroke-dasharray="4 8"/>
         <path fill="#fff3d0" d="m262 47 30 9-31 10 5-10z"/>`
       : ''}
+  </svg>`
+}
+
+// One scan advances the van by one leg. An envelope shows the review and a
+// coin can only travel back once we have an actual receipt.
+export function route(stage, status, refund) {
+  const dispatch = ['APPROVED', 'SHIPPED'].includes(status)
+  const review = ['REVIEW', 'SCREENING', 'NEEDS_INFO'].includes(status)
+  const waiting = ['UNKNOWN', 'PENDING'].includes(refund)
+  const settled = refund === 'SETTLED'
+  const x = [120, 294, 468][stage]
+  const way = settled ? 'M491 110Q300 -44 103 110' : 'M103 110Q300 -44 491 110'
+  return `<svg viewBox="0 0 588 250" class="shop-map" aria-hidden="true">
+    <defs>
+      <linearGradient id="coast-sky" x2="0" y2="1">
+        <stop stop-color="#99d8cc"/><stop offset=".66" stop-color="#fff2bc"/>
+      </linearGradient>
+      <linearGradient id="coast-river" x2="0" y2="1">
+        <stop stop-color="#a7ded0"/><stop offset="1" stop-color="#58b5ad"/>
+      </linearGradient>
+    </defs>
+    <rect width="588" height="250" fill="url(#coast-sky)"/>
+    <circle cx="390" cy="75" r="49" fill="#fff5be" opacity=".46"/>
+    <circle cx="390" cy="75" r="41" fill="#fff7ca"/>
+    <g class="coast-cloud" fill="#fffef2" opacity=".8">
+      <path d="M27 47a13 13 0 0 1 15-13 17 17 0 0 1 32-3 12 12 0 0 1 13 7 9 9 0 0 1 11 9z"/>
+      <path d="M467 38a10 10 0 0 1 13-9 22 22 0 0 1 39 1q16-5 20 8zM18 54h49v2H18zM502 44h48v2h-48z"/>
+    </g>
+    <g fill="none" stroke="#175846" stroke-linecap="round" stroke-width="1.6">
+      <path d="M161 24q9-2 11 5 2-6 9-6m-3 16q5-1 7 3 3-5 8-4M444 55q6-1 9 4 3-6 9-6"/>
+    </g>
+    <path d="M0 89 59 58l90 50 92-50 53 34 32-19 39 31 95-45 73 44 55-24v92H0Z" fill="#7eb7a2"/>
+    <path d="M0 125 95 88l65 28 59-25 54 24 66-24 41 16 63-22 44 42 101-56v82H0Z" fill="#54a08e"/>
+    <path d="M0 113q58-42 158 2 56 21 113 15 37-2 79-12 96-31 238-9v60H0Z" fill="#31816d"/>
+    <path fill="url(#coast-river)" d="M169 137h251v113H169z"/>
+    <path d="M0 129q99-35 208 9 87 15 65 22l-81 19 5 71H0zm588-16q-96-7-194 31l-65 19 61 23 17 64h181z" fill="#94c58b"/>
+    <path d="M0 163q140-8 243 6l-62 40 55 41H0zm588-3q-105-8-211 15l22 34-63 41h252z" fill="#4a9167"/>
+    <g stroke="#d9f1d0" stroke-width="2" stroke-linecap="round">
+      <path d="M244 143h28m28 5h24m-52 13h23m-34 75h37m11-10h25m-6 15h30m-136-9h8"/>
+    </g>
+    ${tree(19,162,1.4)}${tree(166,172,1.78)}${tree(191,174,1.15)}${tree(214,174,.81)}
+    ${tree(392,170,1.13)}${tree(411,171,1.46)}${tree(567,167,1.63)}
+    <path fill="none" d="${way}" stroke="#145647" stroke-width="2.2" opacity=".76" stroke-dasharray="4 8" stroke-linecap="round" class="airline"/>
+    <g stroke="#163f37" stroke-width="2.7" stroke-linejoin="round">
+      <path d="M116 79h14v41h-14z" fill="#b56338"/>
+      <path d="M93 77h18l36 38v56H92Z" fill="#df9959"/>
+      <path d="M46 171v-57l42-40 40 40v57z" fill="#ffedbd"/>
+      <path d="m35 116 48-49h24l49 49h-26L88 78l-39 38z" fill="#ee6946"/>
+      <path d="m35 116 48-49 8 8-42 41z" fill="#ffac63"/>
+      <path d="M76 171v-29a12 11 0 0 1 24 0v29z" fill="#167763"/>
+      <g fill="#ffb957"><circle cx="88" cy="110" r="10"/><path d="M55 131h14v20H55zM107 131h13v20h-13z"/></g>
+      <path d="M88 100v20m-10-10h20m-43 31h14m38 0h13M46 170h82m-57 3h34" fill="none"/>
+      <circle cx="94" cy="151" r="1.7" fill="#ffbf65" stroke="none"/>
+      <path d="M431 169v-66h121v66z" fill="#e7a662"/>
+      <path d="M427 169v-67h110v67z" fill="#fff1c7"/>
+      <path d="M425 106V84h114v22z" fill="#167b65"/>
+      <path d="M419 121l9-18h113l14 18Z" fill="#fa774c"/>
+      <path d="M419 121h126v7H419z" fill="#e36242"/>
+      <path d="M427 120l6-15m15 15 3-15m18 15 1-15m20 15-1-15m22 15-3-15m24 15-5-15" stroke="#fff2ce" stroke-width="10"/>
+      <path d="M437 138h52v31h-52zm62 0h26v31h-26z" fill="#17554a"/>
+      <path d="M438 144h50m-50 6h50" stroke="#8fc69f"/>
+      <path d="M443 157h16v12h-16zm16-1h17v13h-17zm-8-13h16v14h-16z" fill="#fcb05b"/>
+      <path d="M466 94h33m-42 0h1m50 0h1" stroke="#ffefc6" stroke-width="4.5" stroke-linecap="round"/>
+    </g>
+    <path fill="#295b50" d="M0 184h588v32H0z"/>
+    <path stroke="#ecdc9e" d="M0 186h588m-588 25h588" stroke-width="2.4"/>
+    <path stroke="#dde7c3" d="M0 199h588" stroke-width="2.6" stroke-dasharray="11 9"/>
+    <path fill="none" stroke="#19483e" stroke-width="7" d="M218 216v14m146 2v-16M218 226q67-19 146 0"/>
+    <path d="M0 218q64-7 135 7t114 25H0zm588-1q-49-4-125 5l-96 28h221z" fill="#277257"/>
+    <path d="M0 227q110 1 164 23H0zm588-4q-106 6-146 27h146z" fill="#145641"/>
+    <g stroke="#ffdf84" stroke-width="4.5" stroke-linecap="round">
+      <path d="M30 220h.2m12 4h.2m9-5h.2m113-2h.2m12 3h.2m351 3h.2m10 4h.2m9-6h.2"/>
+    </g>
+    ${dispatch ? `<g transform="translate(${x} 194)">
+      <ellipse rx="54" ry="7" fill="#092d2f" opacity=".3" />
+      <g class="delivery-van leg-${stage}">${truck}</g>
+    </g>` : `<g transform="translate(${stage === 2 ? 468 : 120} 193)"><ellipse rx="27" ry="6" fill="#0f3e35"/>
+      <g class="on-curb">${parcel}</g></g>`}
+    <g transform="translate(294 44)">
+      ${settled || waiting || refund === 'DECLINED' ? `<g class="coin ${settled ? 'matched' : 'hold'}">
+        <circle r="26" fill="#f1a12e" stroke="#664416" stroke-width="2.5"/>
+        <circle r="22" fill="#ffde7b" stroke="#fff6bd" stroke-width="3"/>
+        <path stroke="#5b4418" fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"
+          d="${settled ? 'M-10 0l7 7 14-15' : 'M0-10V3m0 8v.1'}"/>
+      </g>` : review ? `<g class="review-envelope">
+        <rect x="-25" y="-16" width="50" height="32" rx="5" stroke="#165243" stroke-width="2" fill="#fffad7"/>
+        <path d="M-22-12 0 3l22-15" stroke="#207764" stroke-width="3" fill="#ffbd73"/>
+      </g>` : `<g class="paper-plane" transform="rotate(-9)">
+        <path d="M-24-10 28 0l-51 12 7-11z" fill="#fffadd" stroke="#17594b" stroke-width="2.5" stroke-linejoin="round"/>
+        <path d="M-17 1 27 0" stroke="#17594b" stroke-width="1.5"/>
+      </g>`}
+    </g>
   </svg>`
 }

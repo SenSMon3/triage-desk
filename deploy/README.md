@@ -2,7 +2,49 @@
 
 [简体中文](README.zh-CN.md) · [Source and build instructions](https://github.com/SenSMon3/triage-desk) · [HTTP API](https://github.com/SenSMon3/triage-desk/blob/main/docs/RETURNS-API.md)
 
-Run these commands from the extracted `triage-returns` folder. The package contains the web app, the Java service and a specific revision of the Python worker. You need Java 21 and Python 3.11 or later on the host. No package install or model key is required.
+Run these commands from the extracted `triage-returns` folder. The package contains the web app, Java service and Python worker. The desk needs Java 21 and Python 3.11 or later. You can run a [regular desk](#first-start) offline. Only the optional test shop needs Node.js.
+
+## Vendure sandbox
+
+Use Node.js 24, or 22.15 and up. Install the pinned shop dependencies once, then start the desk. On Windows, use `npm.cmd` if PowerShell blocks `npm.ps1`.
+
+~~~sh
+npm --prefix sandbox/vendure ci --ignore-scripts --no-audit --no-fund
+python desk.py --sandbox serve
+~~~
+
+In another terminal run `python desk.py --sandbox staff-code`. Open the [staff page](http://127.0.0.1:8313/returns/?view=shop&role=staff&lang=en) and use this key to import the $84 canvas bag. Copy the **order code** to the [buyer page](http://127.0.0.1:8313/returns/?view=shop&role=buyer&lang=en) in a separate window.
+
+1. As the buyer, request a return. As staff, read the policy check and approve it. The buyer can now submit the assigned return label. Its number differs from the original delivery number.
+2. Scan pickup and delivery on the staff page. **Sync tracking** reads the latest scan without moving the parcel. Inspect the delivered return and confirm receipt.
+3. Select **Lost response** and confirm the test refund. The shop saves the refund but the desk gets a timeout. Click **Look up the original refund**. Both windows should show the same reference for $84.00.
+
+The shop checks out test orders through Vendure, including shipping and payment. The return carrier and card processor run locally. No real parcel or money moves. Signal Yard reads the local policy and ignores model credentials in this mode. To see a delivery dispute, submit a different order with “Tracking says delivered but it's not here.”
+
+| Refund setting | What happens | Staff action |
+| --- | --- | --- |
+| Success | Vendure confirms the refund | Compare the receipt in both windows |
+| Lost response | The shop recorded the refund but the reply never reached the desk | Look it up, including after a restart |
+| Declined | No refund was issued | Confirm a new attempt after reviewing the refusal |
+| Request never sent | The desk recorded an intent but the shop has no matching request | Look it up, then close the unaccepted request. The shop blocks the original ID before allowing another attempt |
+
+Closing a missing request can't undo a completed refund. If the original already went through, the shop returns its receipt. A timeout or an unavailable shop leaves the case open. Reconnect and check again.
+
+### Check the ledgers
+
+~~~sh
+python desk.py --sandbox stop
+python desk.py --sandbox audit
+python desk.py --sandbox order cup
+~~~
+
+The audit reads both databases without starting the shop. Look for the same order ID, payment ID and receipt in `refunds` and `operations`. The tote has `amountMinor: 8400`. Declined attempts don't appear in `refunds`. Right after a lost response, the operation can still say `PENDING` while the platform already shows `SETTLED`. Start the sandbox and look up the refund.
+
+The last command buys another cup. Substitute `tote` or `pack` to try another item. Restart with `python desk.py --sandbox serve`. The test shop keeps up to 100 orders. Use a new empty folder for a fresh shop, for example `python desk.py --sandbox --home study-2 serve`. Pass the same options on subsequent commands.
+
+Sandbox data lives in `~/.triage-returns-sandbox` and ignores `AFTERCARE_HOME`. Use a dedicated directory, separate from ordinary orders. Only use synthetic data. Stop the launcher and back up the entire directory together, including `vendure/`, `data/`, the worker state and the keys. Treat the backup as private. Startup stops if a required database or login is missing. Never expose the sandbox to the internet.
+
+See `sandbox/vendure/README.md` in the ZIP or the [shop API and tests on GitHub](https://github.com/SenSMon3/triage-desk/tree/main/sandbox/vendure).
 
 ## First start
 
@@ -18,7 +60,7 @@ The first command creates `~/.triage-returns`. The second starts both services i
 3. Review the recommendation, ask the buyer a question if needed, then decline with a reason or approve with return instructions. The buyer can cancel until they submit tracking.
 4. Record receipt only after the parcel arrives. Issue the refund through the original payment provider. Enter the amount and provider reference in Triage Desk, or reconcile a file as described below. The buyer will see the recorded receipt on the same page.
 
-The buyer page doubles as the message thread. No email, payment or carrier integration runs in the background. The receipt shows what staff recorded. Buyers should check the payment provider for the settlement date. Each order represents one fully refundable unit. For an exchange, partial return or custom exception, check with the buyer and handle the other transaction separately.
+For regular orders the buyer page doubles as the message thread. The receipt shows what staff recorded. Buyers should check the payment provider for the settlement date. Each order represents one fully refundable unit. For an exchange, partial return or custom exception, check with the buyer and handle the other transaction separately.
 
 ## Shop policy
 
@@ -94,4 +136,4 @@ Use up to 20,000 rows per input. Keep all rows for an order or a reference toget
 - For another port, run `python desk.py --port 8413 serve` and pass `--port 8413` to the other commands too. Keep the port stable across worker restarts.
 - The launcher listens only on `127.0.0.1`. For off-host access put HTTPS and rate limits in front of it. Expose the buyer paths `/returns/`, its static assets, `/api/returns/health` and `/api/returns/mine` with its subpaths. Keep staff and worker endpoints private. Avoid logging request bodies or authorization headers. Use a private origin for staff.
 
-This is a single-store, single-host service. Staff share one key. There is no individual operator audit identity, carrier lookup, payment-provider verification or multi-node database. The original code is under [PolyForm Noncommercial 1.0.0](https://github.com/SenSMon3/triage-desk/blob/main/LICENSE.md). See the bundled notices before distributing or using the software.
+This is a single-store, single-host service. Staff share one key. The log can't identify individual operators. Regular orders have no live carrier or payment connector. The original code is under [PolyForm Noncommercial 1.0.0](https://github.com/SenSMon3/triage-desk/blob/main/LICENSE.md). See the bundled notices before distributing or using the software.

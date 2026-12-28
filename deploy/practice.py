@@ -20,6 +20,8 @@ def render(package):
         "citation": check["citations"][0],
         "flags": [
             [intake._HAZARD.pattern, "SAFETY"],
+            [intake._REFUND_TRACE.pattern, "REFUND_TRACE"],
+            [intake._MISSING_PARCEL.pattern, "MISSING_PARCEL"],
             [intake._CONSULT.pattern, "OTHER"],
             [intake._DAMAGE.pattern, "DAMAGED"],
             [intake._WRONG.pattern, "WRONG_ITEM"],

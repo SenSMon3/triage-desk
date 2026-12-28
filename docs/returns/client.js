@@ -88,3 +88,6 @@ export const cases = (token, q = '', offset = 0, exactOrderId = '', filter = 'al
   request('/cases' + query(q, offset, exactOrderId, filter), token)
 export const getCase = (token, caseId) => request('/cases/' + id(caseId), token)
 export const staffAction = (token, caseId, body) => request('/cases/' + id(caseId) + '/actions', token, body)
+export const storeOrders = token => request('/store/orders', token)
+export const importOrder = (token, body) => request('/store/import', token, body)
+export const storeAction = (token, caseId, body) => request('/cases/' + id(caseId) + '/store', token, body)

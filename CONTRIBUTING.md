@@ -10,16 +10,27 @@ python deploy/build.py
 python deploy/practice.py dist/triage-returns --check
 python deploy/test_matching.py
 python deploy/test_install.py dist/triage-returns
+npm --prefix dist/triage-returns/sandbox/vendure ci --ignore-scripts --no-audit --no-fund
+npm --prefix dist/triage-returns/sandbox/vendure test
+python deploy/test_store.py dist/triage-returns
 cd web
 npx playwright install chromium
 npm run e2e
 cd ..
 python deploy/test_browser.py dist/triage-returns
+python deploy/test_platform_browser.py dist/triage-returns
 ~~~
 
 The installer test uses a temporary store, a nine-day policy, two service
 processes and synthetic payment records. The browser test also starts its own
 installation. Never point these tests at a running shop.
+
+The [Vendure test](deploy/test_store.py) creates a temporary shop, loses the
+reply to a refund and kills its own launcher. It reads the original receipt
+from the stopped platform before restarting the desk. It also checks an
+unsent request, a payment refusal and a race between two staff sessions.
+For a bug in this path, include the two states and the order of operations.
+Leave out buyer codes, staff keys, admin files and database copies.
 
 The [returns page](docs/returns) ships in the JAR. On GitHub Pages the same
 interface uses an in-memory [sample shop](docs/returns/sandbox.js). If you

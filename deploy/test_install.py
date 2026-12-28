@@ -35,7 +35,7 @@ def expect_review(staff, case_id):
 
 
 class Installed:
-    def __init__(self, bundle, temp):
+    def __init__(self, bundle, temp, *, sandbox=False):
         self.temp = temp
         self.home = temp / "shop data"
         with socket.socket() as sock:
@@ -44,6 +44,9 @@ class Installed:
         self.env = {k: v for k, v in os.environ.items() if not k.upper().startswith("AFTERCARE_")}
         self.runner = [sys.executable, "-B", str(bundle / "desk.py"), "--home", str(self.home),
                        "--port", str(self.port)]
+        self.sandbox = sandbox
+        if sandbox:
+            self.runner.append("--sandbox")
 
     def cli(self, *args, success=True):
         run = subprocess.run([*self.runner, *args], cwd=self.temp, env=self.env,
@@ -58,7 +61,7 @@ class Installed:
             proc = subprocess.Popen([*self.runner, "serve", *args], env=self.env,
                                     cwd=self.temp, stdout=log, stderr=log)
             try:
-                for _ in range(120):
+                for _ in range(340 if self.sandbox else 120):
                     if proc.poll() is not None:
                         raise RuntimeError("Launcher exited. Check Java 21 and the package.")
                     check = subprocess.run([*self.runner, "health"], cwd=self.temp, env=self.env,
@@ -68,7 +71,7 @@ class Installed:
                     time.sleep(0.35)
                 else:
                     raise RuntimeError("Returns desk unavailable")
-                yield
+                yield proc
             finally:
                 if proc.poll() is None:
                     self.cli("stop")
