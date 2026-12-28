@@ -1,4 +1,37 @@
-# Run the inbox locally
+# Test the returns desk
+
+Use Git, Java 21, Maven 3.9, Python 3.11+ and Node 24. From a clean checkout run
+
+~~~sh
+npm --prefix web ci
+npm --prefix web test
+npm --prefix web run demo
+python deploy/build.py
+python deploy/practice.py dist/triage-returns --check
+python deploy/test_matching.py
+python deploy/test_install.py dist/triage-returns
+cd web
+npx playwright install chromium
+npm run e2e
+cd ..
+python deploy/test_browser.py dist/triage-returns
+~~~
+
+The installer test uses a temporary store, a nine-day policy, two service
+processes and synthetic payment records. The browser test also starts its own
+installation. Never point these tests at a running shop.
+
+The [returns page](docs/returns) ships in the JAR. On GitHub Pages the same
+interface uses an in-memory [sample shop](docs/returns/sandbox.js). If you
+change the [Signal Yard revision](deploy/signal-yard.rev), build into an
+empty output folder and run `python deploy/practice.py dist/triage-returns`
+to update the sample policy. Include the generated file in the change.
+
+For changes to [return actions](docs/RETURNS-API.md), test both a valid
+transition and a retry from another tab. Keep private staff advice out of
+buyer responses and make sure receipt checks can run without changing data.
+
+## Run the inbox locally
 
 Use Java 21, Maven and Node 24. Start at the repository root.
 

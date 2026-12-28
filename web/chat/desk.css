@@ -2530,3 +2530,11 @@ button[data-q]:disabled {
     transform: scale(1.12);
   }
 }
+
+.navtabs #returns { color: var(--jade); font-weight: 700 }
+@media (max-width: 570px) {
+  .topline .navtabs #returns { display: none }
+}
+@media (min-width: 571px) and (max-width: 980px) {
+  .topline .navtabs { gap: 10px }
+}

@@ -11,7 +11,7 @@
   </parent>
   <groupId>dev.triage</groupId>
   <artifactId>triage-desk</artifactId>
-  <version>0.1.0</version>
+  <version>0.2.0</version>
   <licenses>
     <license>
       <name>PolyForm Noncommercial License 1.0.0</name>
@@ -57,6 +57,10 @@
         <includes>
           <include>inbox.html</include>
           <include>index.html</include>
+          <include>returns/*.html</include>
+          <include>returns/*.css</include>
+          <include>returns/*.js</include>
+          <include>returns/*.svg</include>
         </includes>
       </resource>
       <resource>

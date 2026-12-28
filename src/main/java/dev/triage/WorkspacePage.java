@@ -1,6 +1,9 @@
 package dev.triage;
 
+import dev.triage.returns.ReturnAccess;
 import java.io.IOException;
+import java.net.URI;
+import org.springframework.beans.factory.annotation.Autowired;
 import java.nio.charset.StandardCharsets;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.CacheControl;
@@ -16,7 +19,15 @@ class WorkspacePage {
     private final String page;
     private final String chat;
 
+    private final boolean returnsEnabled;
+
     WorkspacePage() throws IOException {
+        this(null);
+    }
+
+    @Autowired
+    WorkspacePage(ReturnAccess access) throws IOException {
+        returnsEnabled = access != null && access.enabled();
         page = serve("inbox.html");
         chat = serve("index.html");
     }
@@ -29,11 +40,19 @@ class WorkspacePage {
 
     @GetMapping(value = {"/", "/index.html"}, produces = MediaType.TEXT_HTML_VALUE)
     ResponseEntity<String> page() {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(page);
+        return workspace(page);
     }
 
     @GetMapping(value = "/chat", produces = MediaType.TEXT_HTML_VALUE)
     ResponseEntity<String> chat() {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(chat);
+        return workspace(chat);
+    }
+
+    private ResponseEntity<String> workspace(String html) {
+        if (returnsEnabled) {
+            return ResponseEntity.status(302).location(URI.create("/returns/"))
+                .cacheControl(CacheControl.noStore()).build();
+        }
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(html);
     }
 }

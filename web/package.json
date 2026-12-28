@@ -9,7 +9,7 @@
     "check": "vue-tsc --noEmit",
     "build": "npm run check && vite build",
     "demo": "npm run check && vite build --mode demo && node bundle-demo.mjs",
-    "test": "node --experimental-strip-types --test tests/*.test.ts chat/*.test.cjs",
+    "test": "node --experimental-strip-types --test tests/*.test.ts chat/*.test.cjs returns.test.mjs",
     "e2e": "playwright test"
   },
   "dependencies": {

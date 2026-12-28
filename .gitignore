@@ -13,3 +13,11 @@ node_modules/
 dist/
 playwright-report/
 test-results/
+
+# Local returns data and private order-access files
+__pycache__/
+*.py[cod]
+*.sqlite*
+*.csv
+credentials.json
+.triage-returns/

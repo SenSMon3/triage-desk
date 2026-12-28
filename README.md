@@ -1,76 +1,45 @@
 # Triage Desk
 
-A local support inbox built with Spring Boot and Vue 3. It suggests a category and priority for each ticket and shows the sentence that led to the suggestion. Reviewers can change either field before saving.
+A self-hosted returns desk for a single store. Buyers use an order code to request a return, answer questions and track the refund. Staff handle the whole conversation on the order.
 
-[简体中文](README.zh-CN.md) · [Inbox](https://sensmon3.github.io/triage-desk/inbox.html) · [Chat](https://sensmon3.github.io/triage-desk/) · [HTTP API](docs/API.md)
+[简体中文](README.zh-CN.md) · [Try a return](https://sensmon3.github.io/triage-desk/returns/?lang=en) · [Setup and operations](deploy/README.md) · [API](docs/RETURNS-API.md)
 
-## Run locally
+[![A buyer returning a canvas tote six days after delivery](docs/returns.png)](https://sensmon3.github.io/triage-desk/returns/?lang=en)
 
-Java 21 and Maven 3.9 are required. The JAR includes the Vue client.
+Try the tote, then the chipped mug. [Signal Yard](https://github.com/SenSMon3/signal-yard) checks the return window and flags damage even if the buyer selected *Changed my mind*. Staff can ask a question, send return instructions or explain why they declined. The online version uses sample orders and resets on reload.
 
-```sh
-mvn clean package
-java -jar target/triage-desk.jar
-```
+## Run your own desk
 
-Open the [inbox](http://127.0.0.1:8313) to create a ticket, or transfer a conversation from the [chat](http://127.0.0.1:8313/chat). The local app saves tickets and review history in H2 under `./data`. It has no authentication. Keep it on loopback.
+Download `triage-returns.zip` from a [successful main build](https://github.com/SenSMon3/triage-desk/actions/workflows/ci.yml?query=branch%3Amain+event%3Apush+is%3Asuccess) and extract it. You need Java 21 and Python 3.11 or later.
 
-By default, routing uses English and Chinese keyword rules. The hosted demo uses sample tickets and keeps changes in your browser.
+~~~sh
+cd triage-returns
+python desk.py serve
+~~~
 
-[![Ticket review](docs/inbox.png)](https://sensmon3.github.io/triage-desk/inbox.html)
+In a second terminal, run `python desk.py staff-code` from the same directory. Sign in to the [staff desk](http://127.0.0.1:8313/returns/?role=staff&lang=en) and add a delivered order. Give the buyer the code for **that order only**. Use a separate window to try the [buyer page](http://127.0.0.1:8313/returns/?lang=en).
 
-## Model settings
+The launcher starts Spring Boot and the Python worker on one machine. Orders and case history live in H2. Signal Yard saves its progress in SQLite. The default configuration runs offline. A Chat Completions endpoint is optional.
 
-The [adapter](src/main/java/dev/triage/ModelSuggester.java) sends non-streaming requests to an [OpenAI-compatible Chat Completions endpoint](https://developers.openai.com/api/reference/resources/chat). Chat lookup sends one question. **Suggest route** in the inbox sends the ticket title and body. Use HTTPS for remote providers, especially with a bearer token. Leave `TRIAGE_MODEL_BASE_URL` unset for offline use.
+## Closing a return
 
-For a local gateway on port 8311 with strict JSON Schema support, restart the JAR from PowerShell.
+Once the parcel arrives, mark it received. Issue the refund through your payment provider and record its reference on the case. The buyer can now see the amount and reference. Triage Desk never transfers money.
 
-```powershell
-$env:TRIAGE_MODEL_BASE_URL = "http://127.0.0.1:8311/v1"
-$env:TRIAGE_MODEL_NAME = "local-chat"
-$env:TRIAGE_MODEL_STRUCTURED = "true"
-java -jar target/triage-desk.jar
-```
+For a batch, [match a refund export](deploy/README.md#match-refunds-to-received-returns) against received orders. The desk puts duplicate references, partial refunds and missing payments in a separate file for review.
 
-| Environment variable | Default | Notes |
-| --- | --- | --- |
-| `TRIAGE_MODEL_BASE_URL` | Unset | A trailing `/v1` is optional. |
-| `TRIAGE_MODEL_NAME` | `local-chat` | Use the model name your gateway exposes. |
-| `TRIAGE_MODEL_API_KEY` | Unset | Set only if the provider needs a bearer token. |
-| `TRIAGE_MODEL_STRUCTURED` | `false` | Enable only if the gateway supports strict JSON Schema and temperature zero. |
-| `TRIAGE_MODEL_TIMEOUT` | `20s` | A timeout leaves a retryable event on the ticket. |
+The first release handles full returns in CNY, EUR and USD. Staff share a key. The service binds to loopback. Read the [deployment notes](deploy/README.md#operations) before giving buyers remote access.
 
-[Local validation](src/main/java/dev/triage/ModelOutput.java) runs with or without strict schema support. An inbox route must have exactly four string fields. `category` and `priority` must be recognized values, `reason` explains the choice and `evidence` must appear verbatim in the body. A correct quote can still support a bad suggestion. Only a reviewer can close the ticket.
+## Build from source
 
-A provider error or invalid response stays in the timeline. You can retry or finish the review by hand.
+With Git, Maven 3.9, Java 21 and Python 3.11+ installed, run these commands from a checkout.
 
-### HTTP 409 on save
+~~~sh
+python deploy/build.py
+python deploy/test_install.py dist/triage-returns
+~~~
 
-The model call runs outside the database transaction. [TicketStore](src/main/java/dev/triage/TicketStore.java) checks the ticket version and saves each update with its history entry in one transaction. If someone else saved first, a late suggestion or second review gets HTTP 409. Reload the ticket to see what changed. See the [API examples](docs/API.md).
+The build pulls a [pinned Signal Yard revision](deploy/signal-yard.rev) and writes `dist/triage-returns.zip`. Use `--yard PATH` for a local Signal Yard checkout that contains that revision.
 
-## Frontend development
+The original [support inbox and chat](docs/inbox.md) run separately. [Try the chat](https://sensmon3.github.io/triage-desk/) or [review a ticket](https://sensmon3.github.io/triage-desk/inbox.html).
 
-Use Node.js 24 and npm from the repository root.
-
-```sh
-npm --prefix web ci
-npm --prefix web test
-npm --prefix web run demo
-mvn clean package
-```
-
-The [Vite build](https://vite.dev/guide/build) checks the Vue types and bundles the inbox into `docs/inbox.html`. The same build writes the chat to `docs/index.html`. The JAR serves both pages in API mode. For live editing, run `npm --prefix web run dev` alongside the Java service.
-
-Maven tests use H2 and a local mock provider. For the browser tests, package the JAR first and install Chromium once.
-
-```sh
-cd web
-npx playwright install chromium
-npm run e2e
-```
-
-Playwright starts its own Java process on port 18313 with an in-memory database. The suite covers offline use, narrow screens, Chinese input, draft retention across language changes, overrides and edits from conflicting tabs.
-
-## License
-
-[PolyForm Noncommercial 1.0.0](LICENSE.md) applies to the original code. Commercial use outside its terms requires separate permission. See [NOTICE](NOTICE) for scope and attribution.
+[PolyForm Noncommercial 1.0.0](LICENSE.md) · [Third-party notices](NOTICE). Commercial use outside the license requires separate permission.

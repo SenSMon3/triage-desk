@@ -37,6 +37,7 @@
   const labels = {
     conversation: ['客服对话', 'Live chat'],
     inbox: ['工单台', 'Inbox'],
+    returns: ['退货售后', 'Returns'],
     gallery: ['演示合集', 'All demos'],
     lab: ['退款实验', 'Refund lab'],
     handoff: ['查看交接单', 'Review handoff'],

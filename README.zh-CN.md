@@ -1,76 +1,45 @@
 # Triage Desk
 
-Triage Desk 是一个用 Spring Boot 和 Vue 3 写的本地工单台。它会建议工单分类和优先级，并标出判断所依据的原话。审核人可以修改建议，保存后能查到每次调整。
+一套能自己部署的退货系统。买家凭订单查询码申请退货、回复客服、填写运单号，最后在同一页看退款记录。客服打开订单，就能看到之前聊过什么、包裹寄到哪一步、钱退了多少。
 
-[English](README.md) · [工单台](https://sensmon3.github.io/triage-desk/inbox.html?lang=zh) · [客服对话](https://sensmon3.github.io/triage-desk/?lang=zh) · [HTTP 接口](docs/API.md)
+[English](README.md) · [在线试用](https://sensmon3.github.io/triage-desk/returns/?lang=zh) · [部署和日常操作](deploy/README.zh-CN.md) · [接口文档](docs/RETURNS-API.md)
 
-## 本地运行
+[![买家为签收六天的帆布包申请退货](docs/returns.zh-CN.png)](https://sensmon3.github.io/triage-desk/returns/?lang=zh)
 
-需要 Java 21 和 Maven 3.9。JAR 包里已经包含编译好的 Vue 页面。
+可以先退一次帆布包，再试试签收 21 天的陶瓷杯。就算原因选了“不想要了”，只要在留言里写“杯子有裂纹”，[Signal Yard](https://github.com/SenSMon3/signal-yard/blob/main/README.zh-CN.md) 也会提醒客服核实破损情况。客服可以追问，确认后再给寄回地址或说明拒绝原因。在线版用的是示例订单，刷新后恢复原样。
 
-```sh
-mvn clean package
-java -jar target/triage-desk.jar
-```
+## 在自己的电脑上运行
 
-可以在[工单台](http://127.0.0.1:8313/?lang=zh)直接建单，也可以把[客服对话](http://127.0.0.1:8313/chat?lang=zh)转成工单。工单和审核记录保存在 `./data` 下的 H2 数据库里。程序没有登录和权限控制，只适合在本机使用。
+准备 Java 21 和 Python 3.11 或更高版本。从 [main 分支构建记录](https://github.com/SenSMon3/triage-desk/actions/workflows/ci.yml?query=branch%3Amain+event%3Apush+is%3Asuccess) 下载 `triage-returns.zip`，解压后运行下面两条命令。
 
-默认按中英文关键词分流。在线演示使用示例工单，修改只保留在浏览器中。
+~~~sh
+cd triage-returns
+python desk.py serve
+~~~
 
-[![工单审核](docs/inbox.png)](https://sensmon3.github.io/triage-desk/inbox.html?lang=zh)
+再开一个终端，进入同一目录，运行 `python desk.py staff-code` 查看客服密钥。登录[客服工作台](http://127.0.0.1:8313/returns/?role=staff&lang=zh)，登记一笔已签收的订单。**给买家的是这笔订单的查询码。** 可以另开窗口，在[买家页面](http://127.0.0.1:8313/returns/?lang=zh) 试一遍。
 
-## 模型配置
+启动时会同时运行 Spring Boot 服务和 Signal Yard。订单和处理记录存进 H2，初审进度保存在 SQLite。默认离线运行，需要模型辅助分类时再接入 Chat Completions 接口。
 
-[模型适配器](src/main/java/dev/triage/ModelSuggester.java)用非流式请求调用[兼容 OpenAI 的 Chat Completions 接口](https://developers.openai.com/api/reference/resources/chat)。对话页只发送选中的那句话，工单台的“生成分流建议”会发送工单标题和正文。连接远端服务请使用 HTTPS，尤其是需要带密钥时。不设置 `TRIAGE_MODEL_BASE_URL` 时，程序继续用离线规则。
+## 收到退货后怎么对账
 
-如果本机 8311 端口的网关支持严格 JSON Schema，可以在 PowerShell 里按下面的配置重启服务。
+仓库收到包裹，客服确认收货。店家在原支付渠道退款后，把实际金额和退款流水号记到退货单里，买家就能查到。系统本身不会打款。
 
-```powershell
-$env:TRIAGE_MODEL_BASE_URL = "http://127.0.0.1:8311/v1"
-$env:TRIAGE_MODEL_NAME = "local-chat"
-$env:TRIAGE_MODEL_STRUCTURED = "true"
-java -jar target/triage-desk.jar
-```
+单子多时，可以[导入支付渠道的退款流水](deploy/README.zh-CN.md#拿支付渠道的退款流水对账)。同一订单退了两笔、金额对不上，或者仓库收了货却查不到退款，这些都会单独列出来。
 
-| 环境变量 | 默认值 | 用法 |
-| --- | --- | --- |
-| `TRIAGE_MODEL_BASE_URL` | 未设置 | 地址末尾的 `/v1` 可省略。 |
-| `TRIAGE_MODEL_NAME` | `local-chat` | 填网关提供的模型名。 |
-| `TRIAGE_MODEL_API_KEY` | 未设置 | 服务需要 Bearer 密钥时再填。 |
-| `TRIAGE_MODEL_STRUCTURED` | `false` | 网关同时支持严格 JSON Schema 和温度为零时才能开启。 |
-| `TRIAGE_MODEL_TIMEOUT` | `20s` | 超时会留下一条可重试的记录。 |
+目前支持单店整单退货，币种包括人民币、美元和欧元。客服共用一把密钥。服务默认只允许本机访问，给外部买家用之前请先看[部署说明](deploy/README.zh-CN.md#停机备份和升级)。
 
-无论模型是否支持严格 JSON Schema，程序都会在[本地校验输出](src/main/java/dev/triage/ModelOutput.java)。工单分流建议必须恰好有四个字符串字段。`category` 和 `priority` 要在允许范围内，`reason` 解释分流理由，`evidence` 必须能在正文里逐字找到。即使引文准确，模型也可能分错类，最后要由人确认。
+## 从源码构建
 
-服务报错或输出没通过校验时，失败记录会留在工单里。可以重试，也可以直接手动分流。
+装好 Git、Maven 3.9、Java 21 和 Python 3.11 或更高版本，在仓库根目录运行以下命令。
 
-### 保存时返回 HTTP 409
+~~~sh
+python deploy/build.py
+python deploy/test_install.py dist/triage-returns
+~~~
 
-服务先在数据库事务外调用模型。[TicketStore](src/main/java/dev/triage/TicketStore.java) 会核对工单版本，在同一个事务里保存修改和操作记录。要是另一个窗口已经保存了新版本，迟到的模型建议或第二次复核就会收到 HTTP 409。刷新工单即可查看最新结果。详见[接口示例](docs/API.md)。
+构建脚本会拉取[指定版本的 Signal Yard](deploy/signal-yard.rev)，生成 `dist/triage-returns.zip`。如果本地已经有包含该版本的 Signal Yard 仓库，可以给构建命令加上 `--yard 仓库路径`。
 
-## 修改前端
+原有的[工单台和客服对话](docs/inbox.zh-CN.md)可以单独运行。[试用客服对话](https://sensmon3.github.io/triage-desk/?lang=zh) · [查看工单台](https://sensmon3.github.io/triage-desk/inbox.html?lang=zh)
 
-使用 Node.js 24 和 npm，在仓库根目录运行。
-
-```sh
-npm --prefix web ci
-npm --prefix web test
-npm --prefix web run demo
-mvn clean package
-```
-
-[Vite](https://vite.dev/guide/build) 检查 Vue 组件类型，把工单台打包到 `docs/inbox.html`。JAR 启动后，工单台通过 API 读写工单。构建脚本还会生成独立的客服对话页 `docs/index.html`。开发时可以让 Java 服务保持运行，另开终端执行 `npm --prefix web run dev`。
-
-Maven 测试使用 H2 和本机模拟服务。跑浏览器测试前先打包 JAR。Chromium 只需安装一次。
-
-```sh
-cd web
-npx playwright install chromium
-npm run e2e
-```
-
-Playwright 会在 18313 端口启动单独的 Java 进程，数据库放在内存里。测试覆盖离线操作、窄屏、中文输入、切换语言保留草稿、修改建议和多个窗口同时提交。
-
-## 许可
-
-原创代码采用 [PolyForm Noncommercial 1.0.0](LICENSE.md)。协议允许范围以外的商用需另行授权。适用范围和署名见 [NOTICE](NOTICE)。
+[PolyForm Noncommercial 1.0.0](LICENSE.md) · [第三方声明](NOTICE)。超出许可范围的商用需另行授权。

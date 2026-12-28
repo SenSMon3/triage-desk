@@ -2539,6 +2539,14 @@ button[data-q]:disabled {
   #auto:not([aria-pressed='true']):hover svg {
     transform: scale(1.12);
   }
+}
+
+.navtabs #returns { color: var(--jade); font-weight: 700 }
+@media (max-width: 570px) {
+  .topline .navtabs #returns { display: none }
+}
+@media (min-width: 571px) and (max-width: 980px) {
+  .topline .navtabs { gap: 10px }
 }</style>
 </head>
 <body data-phase="lookup" data-case="double" data-tab="chat" data-step="0">
@@ -2549,6 +2557,7 @@ button[data-q]:disabled {
       </div>
       <div class="navtabs">
         <span class="here"><span data-i="chat"></span><span data-t="conversation"></span></span>
+        <a id="returns" data-project="triage-desk/returns"><span data-t="returns"></span></a>
         <a id="inbox" data-project="triage-desk"><span data-i="inbox"></span><span data-t="inbox"></span></a>
       </div>
       <nav>
@@ -2558,6 +2567,7 @@ button[data-q]:disabled {
           <div class="popover" id="links" hidden>
             <a data-project="demos" data-t="gallery"></a>
             <a data-project="demos/refund" data-t="lab"></a>
+            <a data-project="triage-desk/returns" data-t="returns"></a>
             <a data-project="triage-desk" data-t="inbox"></a>
             <a data-project="model-ferry">Model Ferry</a>
             <a data-project="signal-yard">Signal Yard</a>
@@ -3622,6 +3632,7 @@ button[data-q]:disabled {
   const labels = {
     conversation: ['客服对话', 'Live chat'],
     inbox: ['工单台', 'Inbox'],
+    returns: ['退货售后', 'Returns'],
     gallery: ['演示合集', 'All demos'],
     lab: ['退款实验', 'Refund lab'],
     handoff: ['查看交接单', 'Review handoff'],
