@@ -25,3 +25,20 @@ test for the stale tab. Browser tests reserve port 18313 and use in-memory H2.
 For a model parsing change, include a small synthetic response and the
 expected ticket state. Check the [API examples](docs/API.md) for the accepted
 envelope. Leave real tickets, provider URLs and reviewer names out of reports.
+
+## Check a save across a process crash
+
+After packaging the JAR, run the restart test from the repository root.
+
+~~~sh
+npm --prefix web run e2e -- restart.spec.ts
+~~~
+
+The test starts its own Java process in a temporary working directory. It
+stops the process as soon as the review request succeeds, restarts it and
+checks the entire ticket history. Retrying the chat handoff must still return
+that ticket. A normal shutdown would flush pending writes and miss this bug.
+
+The default file database uses [H2's WRITE_DELAY setting](https://h2database.com/html/commands.html#set_write_delay)
+with a value of zero. If you override the database URL, check the write policy
+on your own database. This test covers a process exit on a local disk.
